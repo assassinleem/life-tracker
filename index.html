@@ -295,12 +295,58 @@
   .addform input { flex: 1; min-width: 0; border-color: transparent; }
   .addform input:focus { border-color: var(--accent); }
   .addform input[type="date"] { flex: 0 1 auto; }
+  @media (max-width: 520px) {
+    #task-form { flex-wrap: wrap; }
+    #task-title { flex: 1 1 100%; }
+    #task-form select, #task-form input[type="date"] { flex: 1 1 auto; min-width: 0; }
+  }
 
-  /* ---------- rating ---------- */
-  .stars { display: flex; gap: 2px; align-items: center; min-height: 36px; }
-  .stars button { background: none; border: none; font-size: 18px; padding: 2px 3px; color: var(--raised-2); }
-  .stars button:hover { color: var(--text-3); }
-  .stars button.on { color: var(--amber); }
+  /* ---------- segmented control ---------- */
+  .seg { display: flex; background: var(--surface); border: 1px solid var(--border);
+         border-radius: var(--radius); padding: 3px; margin-bottom: var(--s3); }
+  .seg button { flex: 1; background: none; border: none; border-radius: calc(var(--radius) - 4px);
+                padding: 6px 0; font-size: 12.5px; font-weight: 560; color: var(--text-2); }
+  .seg button.on { background: var(--raised-2); color: var(--text); }
+
+  /* aligned list rows: fixed right-aligned amount column so decimals line up */
+  .list-row.mrow { display: grid; grid-template-columns: 28px minmax(0,1fr) max-content 28px; align-items: center; }
+  .list-row.srow { display: grid; grid-template-columns: minmax(0,1fr) max-content 28px; align-items: center; }
+  .mrow .amt, .srow .amt { text-align: right; }
+  .mrow .xbtn, .srow .xbtn { justify-self: end; }
+
+  /* batch rows */
+  .brow { display: grid; grid-template-columns: 1fr 1fr 28px; gap: var(--s2); align-items: center;
+          margin-bottom: var(--s2); }
+  .brow input, .brow select { width: 100%; min-width: 0; }
+  .brow .b-amount { grid-column: 1; }
+  .brow .b-label { grid-column: 2 / 4; }
+
+  /* quest tiers & XP */
+  .tier { font-size: 10px; font-weight: 640; letter-spacing: .05em; text-transform: uppercase;
+          padding: 2px 6px; border-radius: 5px; white-space: nowrap; }
+  .tier.side { background: var(--raised); color: var(--text-2); border: 1px solid var(--border); }
+  .tier.main { background: var(--accent-dim); color: var(--accent); }
+  .tier.epic { background: rgba(232,163,61,.15); color: var(--amber); }
+  .qxp { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .task { position: relative; }
+  .xp-float { position: absolute; right: 40px; top: 2px; font-size: 12px; font-weight: 640;
+              color: var(--green); pointer-events: none; animation: xpfloat 900ms var(--ease) forwards; }
+  @keyframes xpfloat { 0% { opacity: 0; transform: translateY(4px); } 20% { opacity: 1; }
+                       100% { opacity: 0; transform: translateY(-14px); } }
+  .lvlrow { display: flex; align-items: center; gap: var(--s2); font-size: 12px; color: var(--text-2); }
+  .lvl { font-weight: 640; color: var(--accent); white-space: nowrap; }
+  .xpbar { height: 5px; border-radius: 999px; background: var(--raised-2); overflow: hidden; flex: 1; }
+  .xpbar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+
+  /* sleep score card */
+  .subrow { display: grid; grid-template-columns: 88px 1fr max-content; gap: var(--s3);
+            align-items: center; padding: 5px 0; font-size: 12.5px; }
+  .subrow .bar { height: 4px; border-radius: 999px; background: var(--raised-2); }
+  .subrow .bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+  .subrow .v { font-variant-numeric: tabular-nums; color: var(--text-2); }
+  .rating { font-weight: 600; }
+  .tip { font-size: 12.5px; color: var(--text-2); }
+  .hint { color: var(--amber); font-size: 12px; margin-top: var(--s2); min-height: 1.2em; }
 
   /* ---------- settings / setup ---------- */
   #setup { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow: auto;
@@ -375,6 +421,7 @@
     <div class="today-head">
       <div class="greet" id="greeting"></div>
       <div class="date" id="today-date"></div>
+      <div id="today-xp" style="margin-top:var(--s2);max-width:340px"></div>
     </div>
     <div class="grid2">
       <div class="panel">
@@ -413,8 +460,14 @@
 
   <!-- TASKS -->
   <section id="view-tasks" class="view">
+    <div class="panel" id="quest-header"></div>
     <form class="addform" id="task-form">
-      <input id="task-title" placeholder="New task" required>
+      <input id="task-title" placeholder="New quest" required>
+      <select id="task-tier" title="Quest tier">
+        <option value="side">Side · 10</option>
+        <option value="main">Main · 25</option>
+        <option value="epic">Epic · 60</option>
+      </select>
       <input id="task-due" type="date" title="Due date (optional)">
       <button class="btn-primary">Add</button>
     </form>
@@ -423,6 +476,11 @@
 
   <!-- MONEY -->
   <section id="view-money" class="view">
+    <div class="seg" id="money-mode" role="tablist">
+      <button type="button" data-mode="entry" class="on">Entry</button>
+      <button type="button" data-mode="batch">Batch</button>
+      <button type="button" data-mode="balance">Balance</button>
+    </div>
     <div class="panel" id="money-summary">
       <div class="panel-head"><span class="panel-title" id="money-month"></span><span class="panel-meta">net</span></div>
       <div class="hero" id="money-total"></div>
@@ -446,11 +504,39 @@
       </div>
       <button class="btn-primary btn-block">Add entry</button>
     </form>
+    <form class="panel" id="money-batch" hidden>
+      <div id="batch-rows"></div>
+      <div class="row" style="margin-top:var(--s3)">
+        <button type="button" class="btn-ghost" id="batch-add">+ add row</button>
+        <button class="btn-primary" style="flex:1">Save all</button>
+      </div>
+    </form>
+    <div id="balance-wrap" hidden>
+      <div class="panel" id="balance-summary"></div>
+      <form class="panel" id="balance-form">
+        <div class="fgrid">
+          <div><label class="f">Account</label><select id="bal-account" style="width:100%"></select></div>
+          <div><label class="f">Date</label><input id="bal-date" type="date" required></div>
+          <div><label class="f">Current balance</label><input id="bal-amount" type="number" inputmode="decimal" step="0.01" placeholder="0.00" required></div>
+          <div style="display:flex;align-items:flex-end"><button type="button" class="btn-ghost" id="acct-manage-btn" style="width:100%">Manage accounts</button></div>
+        </div>
+        <div id="acct-manage" hidden style="margin-top:var(--s3)">
+          <div id="acct-list"></div>
+          <div class="row" style="margin-top:var(--s2)">
+            <input id="acct-name" placeholder="New account name" style="flex:1;min-width:0">
+            <button type="button" class="btn-ghost" id="acct-add">Add</button>
+          </div>
+        </div>
+        <button class="btn-primary btn-block">Save snapshot</button>
+      </form>
+      <div id="balance-list"></div>
+    </div>
     <div id="money-list"></div>
   </section>
 
   <!-- SLEEP -->
   <section id="view-sleep" class="view">
+    <div class="panel" id="sleep-latest" hidden></div>
     <div class="panel">
       <div class="panel-head"><span class="panel-title">Last 14 nights</span><span class="panel-meta">7-day avg <b id="sleep-avg" style="color:var(--text)"></b></span></div>
       <div id="sleep-chart"></div>
@@ -458,10 +544,19 @@
     <form class="panel" id="sleep-form">
       <div class="fgrid">
         <div><label class="f">Night of</label><input id="sleep-date" type="date" required></div>
-        <div><label class="f">Quality</label><div class="stars" id="sleep-stars"></div></div>
-        <div><label class="f">Bedtime</label><input id="sleep-bed" type="time" required></div>
-        <div><label class="f">Wake time</label><input id="sleep-wake" type="time" required></div>
+        <div><label class="f">Score (0–100)</label><input id="sleep-score" type="number" inputmode="numeric" min="0" max="100" placeholder="—" required></div>
+        <div><label class="f">Duration score / 50</label><input id="sleep-dur-score" type="number" inputmode="numeric" min="0" max="50" placeholder="—"></div>
+        <div><label class="f">Actual duration</label>
+          <div class="row" style="gap:var(--s2)">
+            <input id="sleep-dur-h" type="number" inputmode="numeric" min="0" max="23" placeholder="h" style="width:100%;min-width:0">
+            <input id="sleep-dur-m" type="number" inputmode="numeric" min="0" max="59" placeholder="m" style="width:100%;min-width:0">
+          </div>
+        </div>
+        <div><label class="f">Bedtime score / 30</label><input id="sleep-bed-score" type="number" inputmode="numeric" min="0" max="30" placeholder="—"></div>
+        <div><label class="f">Interruptions score / 20</label><input id="sleep-int-score" type="number" inputmode="numeric" min="0" max="20" placeholder="—"></div>
       </div>
+      <div style="margin-top:var(--s3)"><label class="f">Note (optional)</label><input id="sleep-note" placeholder="Anything worth remembering" style="width:100%"></div>
+      <div class="hint" id="sleep-hint"></div>
       <button class="btn-primary btn-block">Log sleep</button>
     </form>
     <div id="sleep-list"></div>
@@ -535,7 +630,7 @@ let dirty = false;        // unsynced local changes
 let saveTimer = null;
 let saving = false;
 
-const emptyData = () => ({ habits: { defs: [], checks: [] }, tasks: [], money: [], sleep: [] });
+const emptyData = () => ({ habits: { defs: [], checks: [] }, tasks: [], money: [], sleep: [], accounts: [], balances: [] });
 
 function normalize(d) {
   d = d && typeof d === "object" ? d : {};
@@ -544,7 +639,7 @@ function normalize(d) {
     out.habits.defs = Array.isArray(d.habits.defs) ? d.habits.defs : [];
     out.habits.checks = Array.isArray(d.habits.checks) ? d.habits.checks : [];
   }
-  for (const k of ["tasks", "money", "sleep"]) out[k] = Array.isArray(d[k]) ? d[k] : [];
+  for (const k of ["tasks", "money", "sleep", "accounts", "balances"]) out[k] = Array.isArray(d[k]) ? d[k] : [];
   return out;
 }
 
@@ -622,7 +717,9 @@ function mergeData(remote, local) {
     },
     tasks: mergeLists(remote.tasks, local.tasks),
     money: mergeLists(remote.money, local.money),
-    sleep: mergeLists(remote.sleep, local.sleep)
+    sleep: mergeLists(remote.sleep, local.sleep),
+    accounts: mergeLists(remote.accounts, local.accounts),
+    balances: mergeLists(remote.balances, local.balances)
   };
 }
 
@@ -749,19 +846,123 @@ $("#habit-form").addEventListener("submit", e => {
   markDirty();
 });
 
-/* ---------- tasks ---------- */
+/* ---------- tasks (quests) ---------- */
 const activeTasks = () => data.tasks.filter(t => !t.deleted);
+const TIER_XP = { side: 10, main: 25, epic: 60 };
+const TIER_NAME = { side: "Side", main: "Main", epic: "Epic" };
 
 $("#task-form").addEventListener("submit", e => {
   e.preventDefault();
   const title = $("#task-title").value.trim();
   if (!title) return;
-  data.tasks.push({ id: uid(), title, due: $("#task-due").value || null, done: false, ts: nowISO() });
-  $("#task-title").value = ""; $("#task-due").value = "";
+  data.tasks.push({ id: uid(), title, tier: $("#task-tier").value, due: $("#task-due").value || null, done: false, ts: nowISO() });
+  $("#task-title").value = ""; $("#task-due").value = ""; $("#task-tier").value = "side";
   markDirty();
 });
 
 /* ---------- money ---------- */
+let moneyMode = "entry";
+function applyMoneyMode() {
+  document.querySelectorAll("#money-mode button").forEach(b => b.classList.toggle("on", b.dataset.mode === moneyMode));
+  $("#money-form").hidden = moneyMode !== "entry";
+  $("#money-batch").hidden = moneyMode !== "batch";
+  $("#balance-wrap").hidden = moneyMode !== "balance";
+  $("#money-summary").hidden = moneyMode === "balance";
+  $("#money-list").hidden = moneyMode === "balance";
+  if (moneyMode === "batch" && !$("#batch-rows").children.length) addBatchRow();
+}
+$("#money-mode").addEventListener("click", e => {
+  const b = e.target.closest("button[data-mode]");
+  if (!b) return;
+  moneyMode = b.dataset.mode;
+  applyMoneyMode();
+});
+
+/* batch mode: N rows → N entries, one commit */
+function addBatchRow() {
+  const rows = $("#batch-rows");
+  const prev = rows.lastElementChild;
+  const date = prev ? prev.querySelector(".b-date").value : todayStr();
+  const div = document.createElement("div");
+  div.className = "brow";
+  div.innerHTML = `<input class="b-date" type="date" value="${date}">
+    <select class="b-type">
+      <option value="expense">Expense</option>
+      <option value="contribution">Contribution</option>
+      <option value="note">Note</option>
+    </select>
+    <button type="button" class="xbtn b-del" aria-label="Remove row">✕</button>
+    <input class="b-amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+    <input class="b-label" placeholder="What for">`;
+  rows.appendChild(div);
+}
+$("#batch-add").addEventListener("click", addBatchRow);
+$("#batch-rows").addEventListener("click", e => {
+  const b = e.target.closest(".b-del");
+  if (b) b.closest(".brow").remove();
+});
+$("#money-batch").addEventListener("submit", e => {
+  e.preventDefault();
+  const items = [];
+  for (const r of $("#batch-rows").querySelectorAll(".brow")) {
+    const type = r.querySelector(".b-type").value;
+    const amount = parseFloat(r.querySelector(".b-amount").value);
+    const label = r.querySelector(".b-label").value.trim();
+    if (type !== "note" && !(amount >= 0)) {
+      if (!label) continue; // blank row: skip
+      r.querySelector(".b-amount").focus();
+      return;
+    }
+    items.push({
+      id: uid(),
+      date: r.querySelector(".b-date").value || todayStr(),
+      type,
+      amount: isNaN(amount) ? 0 : amount,
+      label,
+      ts: nowISO()
+    });
+  }
+  if (!items.length) return;
+  data.money.push(...items);
+  $("#batch-rows").innerHTML = "";
+  addBatchRow();
+  markDirty(); // one commit for the whole batch
+});
+
+/* accounts + balance snapshots (separate series — never touch the transaction net) */
+const activeAccounts = () => data.accounts.filter(a => !a.deleted);
+function latestSnapshot(accountId, atDate) {
+  let best = null;
+  for (const b of data.balances) {
+    if (b.deleted || b.accountId !== accountId) continue;
+    if (atDate && b.date > atDate) continue;
+    if (!best || b.date > best.date || (b.date === best.date && String(b.ts) > String(best.ts))) best = b;
+  }
+  return best;
+}
+$("#acct-manage-btn").addEventListener("click", () => {
+  const el = $("#acct-manage");
+  el.hidden = !el.hidden;
+  if (!el.hidden) $("#acct-name").focus();
+});
+$("#acct-add").addEventListener("click", () => {
+  const name = $("#acct-name").value.trim();
+  if (!name) return;
+  data.accounts.push({ id: uid(), name, ts: nowISO() });
+  $("#acct-name").value = "";
+  markDirty();
+});
+$("#balance-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const accountId = $("#bal-account").value;
+  const amount = parseFloat($("#bal-amount").value);
+  if (!accountId) { $("#acct-manage").hidden = false; $("#acct-name").focus(); return; }
+  if (isNaN(amount)) { $("#bal-amount").focus(); return; }
+  data.balances.push({ id: uid(), accountId, amount, date: $("#bal-date").value || todayStr(), ts: nowISO() });
+  $("#bal-amount").value = "";
+  markDirty();
+});
+
 $("#money-form").addEventListener("submit", e => {
   e.preventDefault();
   const type = $("#money-type").value;
@@ -780,34 +981,105 @@ $("#money-form").addEventListener("submit", e => {
 });
 
 /* ---------- sleep ---------- */
+/* duration in minutes: new entries store it directly; old entries derive from bed/wake */
 function sleepDuration(e) {
+  if (e.dur != null) return +e.dur;
+  if (!e.bed || !e.wake) return null;
   const [bh, bm] = e.bed.split(":").map(Number);
   const [wh, wm] = e.wake.split(":").map(Number);
   let mins = (wh * 60 + wm) - (bh * 60 + bm);
   if (mins <= 0) mins += 24 * 60; // crossed midnight
   return mins;
 }
-let starVal = 0;
-function drawStars() {
-  $("#sleep-stars").innerHTML = [1, 2, 3, 4, 5].map(n =>
-    `<button type="button" data-star="${n}" class="${n <= starVal ? "on" : ""}">★</button>`).join("");
+/* rating & tip are derived from the transcribed Apple score — never stored */
+const scoreRating = s => s >= 90 ? "Very High" : s >= 75 ? "High" : s >= 60 ? "OK" : s >= 45 ? "Low" : "Very Low";
+function sleepTip(e) {
+  if (e.durScore == null && e.bedScore == null && e.intScore == null) return null;
+  const parts = [ // duration first so it wins ties
+    { loss: 1 - (e.durScore ?? 0) / 50, msg: "aim for more sleep" },
+    { loss: 1 - (e.bedScore ?? 0) / 30, msg: "try a more consistent bedtime" },
+    { loss: 1 - (e.intScore ?? 0) / 20, msg: "fewer wake-ups" }
+  ];
+  const max = Math.max(...parts.map(p => p.loss));
+  return parts.find(p => p.loss === max).msg;
 }
-$("#sleep-stars").addEventListener("click", e => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  const n = +b.dataset.star;
-  starVal = (n === starVal) ? 0 : n; // tap same star to clear
-  drawStars();
-});
+function sleepHintCheck() {
+  const v = id => parseInt($(id).value, 10);
+  const s = v("#sleep-score"), d = v("#sleep-dur-score"), b = v("#sleep-bed-score"), i = v("#sleep-int-score");
+  $("#sleep-hint").textContent = (!isNaN(s) && !isNaN(d) && !isNaN(b) && !isNaN(i) && d + b + i !== s)
+    ? `Sub-scores add up to ${d + b + i}, not ${s} — check for typos.` : "";
+}
+["#sleep-score", "#sleep-dur-score", "#sleep-bed-score", "#sleep-int-score"]
+  .forEach(id => $(id).addEventListener("input", sleepHintCheck));
 $("#sleep-form").addEventListener("submit", e => {
   e.preventDefault();
-  addSleep($("#sleep-date").value, $("#sleep-bed").value, $("#sleep-wake").value, starVal || null);
-  starVal = 0; drawStars();
-});
-function addSleep(date, bed, wake, quality) {
-  if (!date || !bed || !wake) return;
-  data.sleep.push({ id: uid(), date, bed, wake, quality, ts: nowISO() });
+  const date = $("#sleep-date").value;
+  const score = parseInt($("#sleep-score").value, 10);
+  if (!date || isNaN(score)) return;
+  const dur = (parseInt($("#sleep-dur-h").value, 10) || 0) * 60 + (parseInt($("#sleep-dur-m").value, 10) || 0);
+  if (!dur) { $("#sleep-dur-h").focus(); return; }
+  const sub = (id, max) => {
+    const v = parseInt($(id).value, 10);
+    return isNaN(v) ? null : Math.max(0, Math.min(max, v));
+  };
+  data.sleep.push({
+    id: uid(), date,
+    score: Math.max(0, Math.min(100, score)),
+    dur,
+    durScore: sub("#sleep-dur-score", 50),
+    bedScore: sub("#sleep-bed-score", 30),
+    intScore: sub("#sleep-int-score", 20),
+    note: $("#sleep-note").value.trim() || null,
+    ts: nowISO()
+  });
+  ["#sleep-score", "#sleep-dur-h", "#sleep-dur-m", "#sleep-dur-score", "#sleep-bed-score", "#sleep-int-score", "#sleep-note"]
+    .forEach(s => $(s).value = "");
+  $("#sleep-hint").textContent = "";
   markDirty();
+});
+
+/* ---------- XP / levels (all derived at render time — never stored) ---------- */
+function taskXP(t) {
+  const base = TIER_XP[t.tier] || TIER_XP.side;
+  return (t.due && t.doneDate && t.doneDate <= t.due) ? Math.round(base * 1.5) : base;
+}
+function computeXP() {
+  let xp = 0;
+  // quests: tier XP, ×1.5 when completed on/before due date
+  for (const t of data.tasks) if (!t.deleted && t.done) xp += taskXP(t);
+  const habs = activeHabits();
+  // habit days + streak milestones, replayed from check history
+  for (const h of habs) {
+    const dates = [...new Set(data.habits.checks.filter(c => !c.deleted && c.habitId === h.id).map(c => c.date))].sort();
+    let run = 0, prev = null, maxRun = 0;
+    for (const d of dates) {
+      run = (prev && addDays(prev, 1) === d) ? run + 1 : 1;
+      prev = d;
+      maxRun = Math.max(maxRun, run);
+      xp += Math.round(5 * (1 + Math.min(run, 30) / 30)); // 5 × streak multiplier
+    }
+    if (maxRun >= 7) xp += 50;
+    if (maxRun >= 30) xp += 200;
+    if (maxRun >= 100) xp += 1000;
+  }
+  // perfect days: every active habit checked on the same day
+  if (habs.length) {
+    const byDate = new Map();
+    for (const c of data.habits.checks) {
+      if (c.deleted || !habs.some(h => h.id === c.habitId)) continue;
+      if (!byDate.has(c.date)) byDate.set(c.date, new Set());
+      byDate.get(c.date).add(c.habitId);
+    }
+    for (const ids of byDate.values()) if (ids.size === habs.length) xp += 15;
+  }
+  // sleep: Apple score ≥85
+  for (const s of data.sleep) if (!s.deleted && s.score >= 85) xp += 10;
+  return xp;
+}
+function levelInfo(xp) {
+  const lvl = Math.floor(Math.sqrt(xp / 50)); // threshold for level N = 50 × N²
+  const cur = 50 * lvl * lvl, next = 50 * (lvl + 1) * (lvl + 1);
+  return { lvl, xp, next, pct: (xp - cur) / (next - cur) * 100 };
 }
 
 /* ---------- shared action clicks (event delegation) ---------- */
@@ -826,7 +1098,7 @@ document.querySelector("main").addEventListener("click", e => {
     }
     case "task-toggle": {
       const t = data.tasks.find(x => x.id === id);
-      if (t) { flashId = id; t.done = !t.done; t.ts = nowISO(); markDirty(); }
+      if (t) { flashId = id; t.done = !t.done; t.doneDate = t.done ? todayStr() : null; t.ts = nowISO(); markDirty(); }
       break;
     }
     case "task-del": {
@@ -842,6 +1114,16 @@ document.querySelector("main").addEventListener("click", e => {
     case "sleep-del": {
       const s = data.sleep.find(x => x.id === id);
       if (s) { s.deleted = true; s.ts = nowISO(); markDirty(); }
+      break;
+    }
+    case "account-del": {
+      const a = data.accounts.find(x => x.id === id);
+      if (a && confirm(`Delete account "${a.name}"? Its snapshots will be hidden.`)) { a.deleted = true; a.ts = nowISO(); markDirty(); }
+      break;
+    }
+    case "balance-del": {
+      const b2 = data.balances.find(x => x.id === id);
+      if (b2) { b2.deleted = true; b2.ts = nowISO(); markDirty(); }
       break;
     }
   }
@@ -892,15 +1174,17 @@ function animateRings() {
   }));
 }
 
-/* sleep quality → accent-hue intensity (1–5); no rating → neutral */
+/* sleep color: intensity ramp; new entries map from the 0–100 score, old ones from 1–5 quality */
 const Q_RAMP = ["#3a3d70", "#4a4e9b", "#5b61c6", "#7b83f0", "#a3aaff"];
 const qColor = q => q ? Q_RAMP[Math.max(0, Math.min(4, q - 1))] : "#3c3c46";
+const scoreColor = s => Q_RAMP[s >= 90 ? 4 : s >= 75 ? 3 : s >= 60 ? 2 : s >= 45 ? 1 : 0];
+const sleepBarColor = e => e.score != null ? scoreColor(e.score) : qColor(e.quality);
 
 /* sleep bar chart for the last `nights` nights ending today */
 function sleepChartSVG(nights, height) {
   const t = todayStr();
   const byDate = {};
-  for (const s of data.sleep) if (!s.deleted) {
+  for (const s of data.sleep) if (!s.deleted && sleepDuration(s) != null) {
     if (!byDate[s.date] || String(s.ts) > String(byDate[s.date].ts)) byDate[s.date] = s;
   }
   const days = [];
@@ -915,6 +1199,7 @@ function sleepChartSVG(nights, height) {
   const slot = W / nights;
   const bw = Math.min(24, slot - 2);
   const avg = have.reduce((s, e) => s + sleepDuration(e), 0) / have.length;
+  // same scale as the bars, so bars genuinely straddle the line
   const avgY = padT + plotH * (1 - avg / maxM);
 
   let bars = "";
@@ -925,8 +1210,8 @@ function sleepChartSVG(nights, height) {
     const h = Math.max(3, plotH * (m / maxM));
     const x = i * slot + (slot - bw) / 2;
     const y = padT + plotH - h;
-    bars += `<g class="bar"><path class="bar" d="${barPath(x, y, bw, h, 4)}" fill="${qColor(e.quality)}">
-      <title>${fmtDate(d)} — ${fmtDur(m)}${e.quality ? " · quality " + e.quality + "/5" : ""}</title></path></g>`;
+    bars += `<g class="bar"><path class="bar" d="${barPath(x, y, bw, h, 4)}" fill="${sleepBarColor(e)}">
+      <title>${fmtDate(d)} — ${fmtDur(m)}${e.score != null ? " · score " + e.score : e.quality ? " · quality " + e.quality + "/5" : ""}</title></path></g>`;
   });
 
   const lblEvery = nights > 8 ? 2 : 1;
@@ -1028,7 +1313,7 @@ function habitChipHTML(h) {
   </button>`;
 }
 
-/* task row */
+/* quest (task) row: tier badge + XP value; "+N XP" float on completion */
 function taskHTML(t, compact) {
   const today = todayStr();
   let due = "";
@@ -1036,25 +1321,95 @@ function taskHTML(t, compact) {
     const od = !t.done && t.due < today;
     due = `<span class="pill${od ? " overdue" : ""}">${od ? "overdue · " : ""}${fmtDate(t.due)}</span>`;
   }
+  const xp = taskXP(t);
+  const float = flashId === t.id && t.done ? `<span class="xp-float">+${xp} XP</span>` : "";
   return `<div class="list-row task${t.done ? " done" : ""}">
     <button class="chk${t.done ? " on" : ""}${flashId === t.id && t.done ? " pop" : ""}" data-act="task-toggle" data-id="${t.id}" aria-label="Toggle done">${TICK}</button>
-    <div class="grow t-title">${esc(t.title)}</div>
-    ${due}
+    <div class="grow">
+      <div class="t-title">${esc(t.title)}</div>
+      <div class="row" style="gap:6px;margin-top:2px">
+        <span class="tier ${TIER_XP[t.tier] ? t.tier : "side"}">${TIER_NAME[t.tier] || "Side"}</span>
+        <span class="qxp">${xp} XP</span>${due}
+      </div>
+    </div>
+    ${float}
     ${compact ? "" : `<button class="xbtn" data-act="task-del" data-id="${t.id}" aria-label="Delete">✕</button>`}
   </div>`;
 }
 
-/* sleep list row */
-function sleepRowHTML(e) {
-  const q = e.quality ? `<span style="color:${qColor(e.quality)}">${"★".repeat(e.quality)}</span>` : "";
-  return `<div class="list-row">
-    <div class="grow">
-      <div style="font-weight:540">${fmtDate(e.date)}</div>
-      <div class="dim">${esc(e.bed)} → ${esc(e.wake)} ${q}</div>
+/* level + XP progress bar */
+function xpBarHTML(li) {
+  return `<div class="lvlrow"><span class="lvl">Lv ${li.lvl}</span>
+    <span class="xpbar"><i style="width:${Math.max(0, Math.min(100, li.pct)).toFixed(1)}%"></i></span>
+    <span class="dim" style="font-size:11.5px;white-space:nowrap">${li.xp} / ${li.next} XP</span></div>`;
+}
+
+/* Apple-style sleep score card: score + rating, three sub-score rows, derived tip + note */
+function scoreCardHTML(e) {
+  const sub = (lbl, v, max) => `<div class="subrow"><span>${lbl}</span>
+    <span class="bar"><i style="width:${v == null ? 0 : Math.min(100, v / max * 100).toFixed(1)}%"></i></span>
+    <span class="v">${v == null ? "—" : v}/${max}</span></div>`;
+  const tip = sleepTip(e);
+  const foot = [tip ? "💡 " + tip : "", e.note ? `<span class="dim">${esc(e.note)}</span>` : ""].filter(Boolean).join(" · ");
+  return `<div class="row" style="align-items:baseline;gap:var(--s2)">
+      <span class="hero">${e.score}</span>
+      <span class="rating" style="color:${scoreColor(e.score)}">${scoreRating(e.score)}</span>
     </div>
-    <span class="amt">${fmtDur(sleepDuration(e))}</span>
+    <div style="margin-top:var(--s2)">
+      ${sub("Duration", e.durScore, 50)}${sub("Bedtime", e.bedScore, 30)}${sub("Interruptions", e.intScore, 20)}
+    </div>
+    ${foot ? `<div class="tip" style="margin-top:var(--s2)">${foot}</div>` : ""}`;
+}
+
+/* sleep list row — new score entries and legacy bed/wake entries both render */
+function sleepRowHTML(e) {
+  const d = sleepDuration(e);
+  let main, sub;
+  if (e.score != null) {
+    main = `${fmtDate(e.date)} <span class="rating" style="color:${scoreColor(e.score)};font-size:12px">· ${e.score} ${scoreRating(e.score)}</span>`;
+    const tip = sleepTip(e);
+    sub = [tip ? "💡 " + tip : "", e.note ? esc(e.note) : ""].filter(Boolean).join(" · ");
+  } else {
+    main = fmtDate(e.date);
+    sub = `${esc(e.bed)} → ${esc(e.wake)}` +
+      (e.quality ? ` <span style="color:${qColor(e.quality)}">${"★".repeat(e.quality)}</span>` : "");
+  }
+  return `<div class="list-row srow">
+    <div class="grow">
+      <div style="font-weight:540">${main}</div>
+      ${sub ? `<div class="dim">${sub}</div>` : ""}
+    </div>
+    <span class="amt">${d != null ? fmtDur(d) : "—"}</span>
     <button class="xbtn" data-act="sleep-del" data-id="${e.id}" aria-label="Delete">✕</button>
   </div>`;
+}
+
+/* net worth over time: total per snapshot date, carrying forward the last known balance per account */
+function netWorthSVG() {
+  const accts = activeAccounts();
+  const dates = [...new Set(data.balances
+    .filter(b => !b.deleted && accts.some(a => a.id === b.accountId))
+    .map(b => b.date))].sort();
+  if (dates.length < 2) return null;
+  const totals = dates.map(d => accts.reduce((s, a) => {
+    const b = latestSnapshot(a.id, d);
+    return s + (b ? +b.amount : 0);
+  }, 0));
+  const W = 300, H = 96, padT = 8, padB = 14, padX = 8;
+  const min = Math.min(...totals), max = Math.max(...totals);
+  const span = (max - min) || 1;
+  const px = i => padX + (W - 2 * padX) * (i / (dates.length - 1));
+  const py = v => padT + (H - padT - padB) * (1 - (v - min) / span);
+  const pts = totals.map((v, i) => `${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(" ");
+  const dots = totals.map((v, i) =>
+    `<circle cx="${px(i).toFixed(1)}" cy="${py(v).toFixed(1)}" r="2.5" fill="var(--accent)">
+      <title>${fmtDate(dates[i])} — ${fmtMoney(v)}</title></circle>`).join("");
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Net worth over time">
+    <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${dots}
+    <text class="tick" x="${padX}" y="${H - 2}">${fmtDate(dates[0])}</text>
+    <text class="tick" x="${W - padX}" y="${H - 2}" text-anchor="end">${fmtDate(dates[dates.length - 1])}</text>
+  </svg>`;
 }
 
 const MONEY_ICONS = {
@@ -1064,7 +1419,7 @@ const MONEY_ICONS = {
 };
 
 function moneyRowHTML(m) {
-  return `<div class="list-row">
+  return `<div class="list-row mrow">
     <span class="ticon ${m.type}">${MONEY_ICONS[m.type] || MONEY_ICONS.note}</span>
     <div class="grow">
       <div style="font-weight:540">${esc(m.label) || '<span class="dim">(no label)</span>'}</div>
@@ -1084,6 +1439,13 @@ function render() {
   const hr = now.getHours();
   $("#greeting").textContent = hr < 5 ? "Good night" : hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
   $("#today-date").textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+
+  /* --- level + XP (derived on every render, nothing stored) --- */
+  const lvlInfo = levelInfo(computeXP());
+  $("#today-xp").innerHTML = xpBarHTML(lvlInfo);
+  $("#quest-header").innerHTML =
+    `<div class="panel-head"><span class="panel-title">Quest log</span><span class="panel-meta">${lvlInfo.xp} XP total</span></div>` +
+    xpBarHTML(lvlInfo);
 
   /* --- today: habits card --- */
   const habs = activeHabits();
@@ -1108,20 +1470,25 @@ function render() {
   /* --- today: sleep card --- */
   const lastNight = addDays(t, -1);
   const ln = data.sleep.filter(s => !s.deleted && (s.date === lastNight || s.date === t))
-                       .sort((a, b) => b.date.localeCompare(a.date))[0];
+                       .sort((a, b) => b.date.localeCompare(a.date) || String(b.ts).localeCompare(String(a.ts)))[0];
   const miniChart = sleepChartSVG(7, 84);
-  $("#today-sleep-meta").textContent = ln && ln.quality ? "★".repeat(ln.quality) : "";
+  const lnDur = ln ? sleepDuration(ln) : null;
+  $("#today-sleep-meta").textContent = ln ? (ln.score != null ? scoreRating(ln.score) : ln.quality ? "★".repeat(ln.quality) : "") : "";
   $("#today-sleep").innerHTML = ln
-    ? `<div class="hero">${fmtDur(sleepDuration(ln)).replace("h ", "<small>h</small> ").replace(/m$/, "<small>m</small>")}</div>
-       <div class="dim" style="margin-top:2px">${esc(ln.bed)} → ${esc(ln.wake)} · last night</div>
-       ${miniChart || ""}`
+    ? (ln.score != null
+        ? `${scoreCardHTML(ln)}
+           <div class="dim" style="margin-top:var(--s2)">${lnDur != null ? fmtDur(lnDur) + " · " : ""}last night</div>
+           ${miniChart || ""}`
+        : `<div class="hero">${lnDur != null ? fmtDur(lnDur).replace("h ", "<small>h</small> ").replace(/m$/, "<small>m</small>") : "—"}</div>
+           <div class="dim" style="margin-top:2px">${esc(ln.bed)} → ${esc(ln.wake)} · last night</div>
+           ${miniChart || ""}`)
     : `<div class="empty-state"><p>Last night isn't logged yet.</p>
        <button class="btn-primary" id="quick-sleep">Log last night</button></div>`;
   const qs = $("#quick-sleep");
   if (qs) qs.addEventListener("click", () => {
     $("#sleep-date").value = lastNight;
     showView("sleep");
-    $("#sleep-bed").focus();
+    $("#sleep-score").focus();
   });
 
   /* --- today: money card --- */
@@ -1164,11 +1531,62 @@ function render() {
     ? `<div class="panel">${entries.map(moneyRowHTML).join("")}</div>`
     : `<div class="panel empty-state"><p>No entries yet — log your first above.</p></div>`;
 
+  /* --- money view: balance mode (snapshots are a separate series; the net above never includes them) --- */
+  const accts = activeAccounts();
+  const latestByAcct = accts.map(a => ({ a, b: latestSnapshot(a.id) }));
+  const nwTotal = latestByAcct.reduce((s, r) => s + (r.b ? +r.b.amount : 0), 0);
+  $("#balance-summary").innerHTML =
+    `<div class="panel-head"><span class="panel-title">Net worth</span><span class="panel-meta">from snapshots</span></div>
+     <div class="hero ${nwTotal < 0 ? "neg" : ""}">${(nwTotal < 0 ? "−" : "") + fmtMoney(Math.abs(nwTotal))}</div>` +
+    (accts.length
+      ? `<div style="margin-top:var(--s3)">${latestByAcct.map(r =>
+          `<div class="list-row srow">
+             <div class="grow">${esc(r.a.name)}${r.b ? `<span class="dim"> · ${fmtDate(r.b.date)}</span>` : ""}</div>
+             <span class="amt">${r.b ? fmtMoney(+r.b.amount) : "—"}</span><span></span>
+           </div>`).join("")}</div>`
+      : `<div class="empty">No accounts yet — use “Manage accounts” below.</div>`) +
+    (netWorthSVG() || "");
+  const balSel = $("#bal-account");
+  const balCur = balSel.value;
+  balSel.innerHTML = accts.length
+    ? accts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("")
+    : `<option value="">No accounts yet</option>`;
+  if (accts.some(a => a.id === balCur)) balSel.value = balCur;
+  $("#acct-list").innerHTML = accts.length
+    ? accts.map(a => `<div class="list-row">
+        <div class="grow">${esc(a.name)}</div>
+        <button type="button" class="xbtn" data-act="account-del" data-id="${a.id}" aria-label="Delete account">✕</button>
+      </div>`).join("")
+    : `<div class="empty">No accounts yet.</div>`;
+  const acctName = id => { const a = data.accounts.find(x => x.id === id); return a ? a.name : "?"; };
+  const snaps = data.balances.filter(b => !b.deleted)
+    .sort((a, b) => b.date.localeCompare(a.date) || String(b.ts).localeCompare(String(a.ts)));
+  $("#balance-list").innerHTML = snaps.length
+    ? `<div class="panel"><div class="panel-head"><span class="panel-title">Snapshots</span></div>${snaps.map(b =>
+        `<div class="list-row srow">
+           <div class="grow">
+             <div style="font-weight:540">${esc(acctName(b.accountId))}</div>
+             <div class="dim">${fmtDate(b.date)}</div>
+           </div>
+           <span class="amt">${fmtMoney(+b.amount)}</span>
+           <button class="xbtn" data-act="balance-del" data-id="${b.id}" aria-label="Delete">✕</button>
+         </div>`).join("")}</div>`
+    : `<div class="panel empty-state"><p>No snapshots yet — save your first above.</p></div>`;
+
   /* --- sleep view --- */
-  const sleeps = data.sleep.filter(s => !s.deleted).sort((a, b) => b.date.localeCompare(a.date));
+  const sleeps = data.sleep.filter(s => !s.deleted).sort((a, b) => b.date.localeCompare(a.date) || String(b.ts).localeCompare(String(a.ts)));
+  const latest = sleeps[0];
+  const latestPanel = $("#sleep-latest");
+  latestPanel.hidden = !(latest && latest.score != null);
+  if (!latestPanel.hidden) {
+    latestPanel.innerHTML =
+      `<div class="panel-head"><span class="panel-title">Sleep score</span><span class="panel-meta">${fmtDate(latest.date)}</span></div>` +
+      scoreCardHTML(latest);
+  }
   const week = sleeps.filter(s => s.date >= addDays(t, -7));
-  $("#sleep-avg").textContent = week.length
-    ? fmtDur(week.reduce((s, e) => s + sleepDuration(e), 0) / week.length)
+  const weekDur = week.map(sleepDuration).filter(d => d != null);
+  $("#sleep-avg").textContent = weekDur.length
+    ? fmtDur(weekDur.reduce((s, d) => s + d, 0) / weekDur.length)
     : "—";
   const bigChart = sleepChartSVG(14, 110);
   $("#sleep-chart").innerHTML = bigChart || '<div class="empty">No nights logged yet — the chart fills in as you log.</div>';
@@ -1190,8 +1608,8 @@ function render() {
 /* ---------- boot ---------- */
 function initForms() {
   $("#money-date").value = todayStr();
+  $("#bal-date").value = todayStr();
   $("#sleep-date").value = addDays(todayStr(), -1);
-  drawStars();
 }
 
 async function boot() {

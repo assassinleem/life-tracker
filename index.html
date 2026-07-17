@@ -6,166 +6,341 @@
 <meta name="color-scheme" content="dark">
 <title>Life Tracker</title>
 <style>
+  /* ---------- design tokens ---------- */
   :root {
-    --bg: #0d1117;
-    --bg2: #161b22;
-    --bg3: #21262d;
-    --border: #30363d;
-    --fg: #e6edf3;
-    --fg-dim: #8b949e;
-    --accent: #58a6ff;
-    --green: #3fb950;
-    --red: #f85149;
-    --yellow: #d29922;
-    --tabbar-h: 52px;
-    --header-h: 46px;
+    /* layered dark palette */
+    --bg: #0a0a0c;            /* app background */
+    --surface: #121216;       /* card surface */
+    --raised: #1b1b21;        /* raised surface (inputs, chips, hover) */
+    --raised-2: #24242c;      /* pressed / deeper raised */
+    --border: rgba(255,255,255,.08);   /* hairline */
+    --border-strong: rgba(255,255,255,.14);
+
+    --text: #f2f2f5;
+    --text-2: #9d9da8;
+    --text-3: #61616d;
+
+    --accent: #7b83f0;        /* one accent, used sparingly */
+    --accent-strong: #626bec; /* filled primary buttons */
+    --accent-dim: rgba(123,131,240,.14);
+
+    --green: #46c97c;
+    --green-dim: rgba(70,201,124,.13);
+    --red: #f0625d;
+    --red-dim: rgba(240,98,93,.12);
+    --amber: #e8a33d;
+
+    /* spacing scale (4/8) */
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+
+    --radius: 10px;
+    --font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    --tabbar-h: 56px;
+    --header-h: 52px;
+    --ease: cubic-bezier(.25,.1,.25,1);
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body {
     background: var(--bg);
-    color: var(--fg);
-    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    font: 14px/1.45 var(--font);
+    letter-spacing: .01em;
     padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
   }
+  ::selection { background: var(--accent-dim); }
+
+  /* ---------- controls ---------- */
   button, input, select {
     font: inherit;
     color: inherit;
-    background: var(--bg3);
+    background: var(--raised);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: calc(var(--radius) - 3px);
+    transition: border-color 150ms var(--ease), background 150ms var(--ease),
+                color 150ms var(--ease), opacity 150ms var(--ease);
   }
   button { cursor: pointer; padding: 6px 12px; -webkit-tap-highlight-color: transparent; }
-  button:active { opacity: .7; }
+  button:hover { border-color: var(--border-strong); }
+  button:active { opacity: .75; }
   input, select { padding: 7px 10px; }
+  input::placeholder { color: var(--text-3); }
   input:focus, select:focus { outline: none; border-color: var(--accent); }
-  input[type="date"], input[type="time"] { min-height: 36px; }
+  input[type="date"], input[type="time"] { min-height: 36px; color-scheme: dark; }
 
-  /* header */
+  .btn-primary {
+    background: var(--accent-strong); border-color: var(--accent-strong);
+    color: #fff; font-weight: 590;
+  }
+  .btn-primary:hover { background: var(--accent); border-color: var(--accent); }
+  .btn-block { width: 100%; margin-top: var(--s3); }
+  .btn-ghost { background: none; border-color: var(--border); color: var(--text-2); }
+  .btn-ghost:hover { color: var(--text); }
+
+  /* ---------- header ---------- */
   header {
     position: sticky; top: 0; z-index: 10;
     height: var(--header-h);
-    display: flex; align-items: center; gap: 10px;
-    padding: 0 14px;
-    background: var(--bg2);
+    display: flex; align-items: center; gap: var(--s3);
+    padding: 0 var(--s4);
+    background: rgba(10,10,12,.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
   }
-  header h1 { font-size: 16px; font-weight: 600; flex: 1; }
+  header h1 { font-size: 15px; font-weight: 640; letter-spacing: -.01em; flex: 1; }
   #sync {
-    font-size: 12px; padding: 3px 9px; border-radius: 10px;
-    background: var(--bg3); color: var(--fg-dim);
-    white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 520; padding: 3px 10px;
+    border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text-2);
+    white-space: nowrap; cursor: default;
   }
-  #sync.synced { color: var(--green); }
-  #sync.saving { color: var(--yellow); }
-  #sync.error  { color: var(--red); cursor: pointer; }
-  #gear { background: none; border: none; font-size: 18px; padding: 4px 6px; }
+  #sync::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text-3); transition: background 150ms var(--ease);
+  }
+  #sync.synced { color: var(--text-2); } #sync.synced::before { background: var(--green); }
+  #sync.saving { color: var(--text-2); } #sync.saving::before { background: var(--amber); }
+  #sync.error  { color: var(--red); cursor: pointer; } #sync.error::before { background: var(--red); }
+  #gear {
+    background: none; border: none; color: var(--text-2);
+    display: flex; align-items: center; padding: 6px;
+  }
+  #gear:hover { color: var(--text); }
 
-  /* nav */
+  /* ---------- nav ---------- */
   nav {
     position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
     height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);
     display: flex;
-    background: var(--bg2);
+    background: rgba(10,10,12,.9);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-top: 1px solid var(--border);
   }
   nav button {
     flex: 1; background: none; border: none; border-radius: 0;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 1px; font-size: 11px; color: var(--fg-dim); padding: 4px 0;
+    gap: 3px; font-size: 10.5px; font-weight: 520; color: var(--text-3); padding: 6px 0;
   }
-  nav button .ico { font-size: 19px; line-height: 1; }
+  nav button svg { width: 20px; height: 20px; }
   nav button.active { color: var(--accent); }
+  nav .brand { display: none; }
 
-  main { padding: 14px; max-width: 640px; margin: 0 auto; }
+  /* ---------- layout ---------- */
+  main { padding: var(--s4); max-width: 680px; margin: 0 auto; }
   .view { display: none; }
-  .view.active { display: block; }
+  .view.active { display: block; animation: viewin 200ms var(--ease); }
+  @keyframes viewin { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
-  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: var(--fg-dim); margin: 18px 0 8px; }
-  h2:first-child { margin-top: 0; }
-  .empty { color: var(--fg-dim); font-size: 14px; padding: 8px 0; }
-
-  .card {
-    background: var(--bg2); border: 1px solid var(--border); border-radius: 8px;
-    padding: 10px 12px; margin-bottom: 8px;
+  /* ---------- cards / panels ---------- */
+  .panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: var(--s4); margin-bottom: var(--s3);
   }
-  .row { display: flex; align-items: center; gap: 10px; }
+  .panel-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: var(--s3);
+  }
+  .panel-title {
+    font-size: 11.5px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--text-3);
+  }
+  .panel-meta { font-size: 12px; color: var(--text-3); }
+  .hero { font-size: 32px; font-weight: 660; letter-spacing: -.02em; line-height: 1.1; }
+  .hero small { font-size: 15px; font-weight: 520; color: var(--text-3); letter-spacing: 0; }
+  .hero.pos { color: var(--green); } .hero.neg { color: var(--red); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr; gap: var(--s3); }
+
+  /* today greeting */
+  .today-head { padding: var(--s2) 2px var(--s4); }
+  .today-head .greet { font-size: 21px; font-weight: 660; letter-spacing: -.02em; }
+  .today-head .date { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+
+  /* rows inside panels */
+  .row { display: flex; align-items: center; gap: var(--s3); }
   .row .grow { flex: 1; min-width: 0; }
-  .dim { color: var(--fg-dim); font-size: 13px; }
-  .danger { color: var(--red); }
-  .addform { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-  .addform input { flex: 1; min-width: 0; }
-  .addform input[type="date"] { flex: 0 1 auto; }
+  .dim { color: var(--text-2); font-size: 12.5px; }
+  .list-row {
+    display: flex; align-items: center; gap: var(--s3);
+    padding: var(--s2) 0; border-bottom: 1px solid var(--border);
+  }
+  .list-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .list-row:first-child { padding-top: 0; }
 
-  /* check button */
+  .empty { color: var(--text-3); font-size: 13px; padding: var(--s2) 0; }
+  .empty-state { text-align: center; padding: var(--s6) var(--s4); }
+  .empty-state p { color: var(--text-2); font-size: 13px; margin-bottom: var(--s3); }
+
+  .xbtn { background: none; border: none; color: var(--text-3); font-size: 14px; padding: 4px 8px; line-height: 1; }
+  .xbtn:hover { color: var(--red); border: none; }
+
+  /* ---------- check control ---------- */
   .chk {
-    width: 34px; height: 34px; min-width: 34px; border-radius: 50%;
-    border: 2px solid var(--border); background: none;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 16px; color: transparent; padding: 0;
+    width: 26px; height: 26px; min-width: 26px; border-radius: 50%;
+    border: 1.5px solid var(--border-strong); background: none;
+    display: inline-flex; align-items: center; justify-content: center; padding: 0;
   }
-  .chk.on { background: var(--green); border-color: var(--green); color: #fff; }
+  .chk svg { width: 13px; height: 13px; stroke: #fff; stroke-width: 3; fill: none;
+             stroke-linecap: round; stroke-linejoin: round; opacity: 0;
+             transition: opacity 150ms var(--ease); }
+  .chk:hover { border-color: var(--text-3); }
+  .chk.on { background: var(--green); border-color: var(--green); }
+  .chk.on svg { opacity: 1; }
+  .chk.pop { animation: chkpop 220ms var(--ease); }
+  @keyframes chkpop { 0% { transform: scale(.7); } 55% { transform: scale(1.12); } 100% { transform: scale(1); } }
 
-  /* habit 7-day grid */
-  .days7 { display: flex; gap: 4px; margin-top: 7px; }
-  .days7 .d {
-    flex: 1; height: 26px; border-radius: 4px;
-    background: var(--bg3); border: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 10px; color: var(--fg-dim);
+  /* ---------- habit chips (today card) ---------- */
+  .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 12px 6px 8px; border-radius: 999px;
+    background: var(--raised); border: 1px solid var(--border);
+    font-size: 13px; font-weight: 520; color: var(--text-2);
   }
-  .days7 .d.hit { background: rgba(63,185,80,.25); border-color: var(--green); color: var(--green); }
-  .days7 .d.today { border-color: var(--accent); }
-  .streak { font-size: 13px; color: var(--yellow); white-space: nowrap; }
+  .chip .dot {
+    width: 15px; height: 15px; border-radius: 50%;
+    border: 1.5px solid var(--border-strong);
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background 150ms var(--ease), border-color 150ms var(--ease);
+  }
+  .chip .dot svg { width: 8px; height: 8px; stroke: #fff; stroke-width: 3.5; fill: none;
+                   stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity 150ms var(--ease); }
+  .chip:hover { border-color: var(--border-strong); color: var(--text); }
+  .chip.on { background: var(--green-dim); border-color: rgba(70,201,124,.35); color: var(--text); }
+  .chip.on .dot { background: var(--green); border-color: var(--green); }
+  .chip.on .dot svg { opacity: 1; }
+  .chip.pop { animation: chkpop 220ms var(--ease); }
 
-  /* tasks */
-  .task.done .grow { text-decoration: line-through; color: var(--fg-dim); }
-  .due { font-size: 12px; color: var(--fg-dim); }
-  .due.overdue { color: var(--red); }
-  .xbtn { background: none; border: none; color: var(--fg-dim); font-size: 16px; padding: 4px 8px; }
+  /* ---------- ring ---------- */
+  .ring-wrap { display: flex; align-items: center; gap: var(--s4); margin-bottom: var(--s3); }
+  .ring { flex: none; }
+  .ring-track { fill: none; stroke: var(--raised-2); stroke-width: 5; }
+  .ring-fill  { fill: none; stroke: var(--green); stroke-width: 5; stroke-linecap: round;
+                transform: rotate(-90deg); transform-origin: 32px 32px;
+                transition: stroke-dashoffset 400ms var(--ease); }
+  .ring-num { fill: var(--text); font: 660 15px var(--font); text-anchor: middle; }
+  .ring-sub { fill: var(--text-3); font: 520 8.5px var(--font); text-anchor: middle;
+              text-transform: uppercase; letter-spacing: .08em; }
 
-  /* money */
-  .amt { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* ---------- streak / pills ---------- */
+  .streak { font-size: 12.5px; font-weight: 590; color: var(--amber); white-space: nowrap;
+            font-variant-numeric: tabular-nums; }
+  .pill {
+    font-size: 11px; font-weight: 560; padding: 2px 8px; border-radius: 999px;
+    background: var(--raised); border: 1px solid var(--border); color: var(--text-2);
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .pill.overdue { background: var(--red-dim); border-color: rgba(240,98,93,.35); color: var(--red); }
+
+  /* ---------- heatmap ---------- */
+  .heatmap { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 9px);
+             gap: 3px; margin-top: var(--s3); justify-content: start; }
+  .heatmap .c { width: 9px; height: 9px; border-radius: 2px; background: var(--raised-2); }
+  #habit-list { display: grid; gap: var(--s3); }
+  #habit-list .panel { margin-bottom: 0; }
+  .heatmap .c.hit { background: var(--green); }
+  .heatmap .c.today { box-shadow: inset 0 0 0 1px var(--accent); }
+
+  /* ---------- charts ---------- */
+  .chart { display: block; width: 100%; height: auto; margin-top: var(--s2); }
+  .chart .grid-line { stroke: var(--raised-2); stroke-width: 1; }
+  .chart .avg-line { stroke: var(--text-3); stroke-width: 1; }
+  .chart .tick { fill: var(--text-3); font: 500 8.5px var(--font); }
+  .chart .tick.num { font-variant-numeric: tabular-nums; }
+  .chart rect, .chart path.bar { transition: opacity 150ms var(--ease); }
+  .chart g.bar:hover path.bar, .chart g.bar:hover rect { opacity: .8; }
+
+  /* ---------- tasks ---------- */
+  .task.done .t-title { text-decoration: line-through; color: var(--text-3); }
+  .t-title { font-weight: 500; }
+
+  /* ---------- money ---------- */
+  .amt { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 590; font-size: 13.5px; }
   .amt.contribution { color: var(--green); }
   .amt.expense { color: var(--red); }
-  .totalbar { display: flex; justify-content: space-between; font-size: 14px; padding: 6px 2px 10px; color: var(--fg-dim); }
-  .totalbar b { color: var(--fg); }
+  .amt.note { color: var(--text-3); }
+  .ticon {
+    width: 28px; height: 28px; min-width: 28px; border-radius: calc(var(--radius) - 3px);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .ticon svg { width: 14px; height: 14px; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .ticon.contribution { background: var(--green-dim); } .ticon.contribution svg { stroke: var(--green); }
+  .ticon.expense { background: var(--red-dim); } .ticon.expense svg { stroke: var(--red); }
+  .ticon.note { background: var(--raised); } .ticon.note svg { stroke: var(--text-3); }
+  .stat3 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); margin-top: var(--s3); }
+  .stat3 .lbl { font-size: 11px; font-weight: 560; color: var(--text-3);
+                text-transform: uppercase; letter-spacing: .07em; }
+  .stat3 .val { font-size: 15px; font-weight: 620; font-variant-numeric: tabular-nums; margin-top: 1px; }
 
-  /* rating */
-  .stars { display: flex; gap: 4px; }
-  .stars button { background: none; border: none; font-size: 20px; padding: 2px 3px; color: var(--border); }
-  .stars button.on { color: var(--yellow); }
+  /* ---------- forms ---------- */
+  label.f { display: block; font-size: 11px; font-weight: 560; color: var(--text-3);
+            text-transform: uppercase; letter-spacing: .07em; margin-bottom: 5px; }
+  .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+  .fgrid input, .fgrid select { width: 100%; }
+  .addform { display: flex; gap: var(--s2); margin-bottom: var(--s3);
+             background: var(--surface); border: 1px solid var(--border);
+             border-radius: var(--radius); padding: var(--s2); }
+  .addform input, .addform select { background: var(--raised); }
+  .addform input { flex: 1; min-width: 0; border-color: transparent; }
+  .addform input:focus { border-color: var(--accent); }
+  .addform input[type="date"] { flex: 0 1 auto; }
 
-  label.f { display: block; font-size: 12px; color: var(--fg-dim); margin-bottom: 3px; }
-  .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .btn-primary { background: var(--accent); border-color: var(--accent); color: #04121f; font-weight: 600; }
-  .btn-block { width: 100%; margin-top: 10px; }
+  /* ---------- rating ---------- */
+  .stars { display: flex; gap: 2px; align-items: center; min-height: 36px; }
+  .stars button { background: none; border: none; font-size: 18px; padding: 2px 3px; color: var(--raised-2); }
+  .stars button:hover { color: var(--text-3); }
+  .stars button.on { color: var(--amber); }
 
-  /* settings / setup */
-  #setup { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow: auto; padding: 24px 16px; }
-  #setup .inner, #view-settings { max-width: 480px; margin: 0 auto; }
-  #setup h1 { font-size: 20px; margin-bottom: 6px; }
-  #setup p { color: var(--fg-dim); font-size: 14px; margin-bottom: 16px; }
-  .field { margin-bottom: 14px; }
+  /* ---------- settings / setup ---------- */
+  #setup { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow: auto;
+           padding: var(--s8) var(--s4); }
+  #setup .inner, #view-settings .inner { max-width: 420px; margin: 0 auto; }
+  #setup h1 { font-size: 20px; font-weight: 660; letter-spacing: -.02em; margin-bottom: var(--s2); }
+  #setup p { color: var(--text-2); font-size: 13px; margin-bottom: var(--s5); }
+  #setup code { background: var(--raised); border: 1px solid var(--border); border-radius: 4px;
+                padding: 1px 5px; font-size: 12px; }
+  .field { margin-bottom: var(--s4); }
   .field input { width: 100%; }
-  .err { color: var(--red); font-size: 14px; margin-top: 10px; min-height: 1.4em; }
+  .err { color: var(--red); font-size: 13px; margin-top: var(--s3); min-height: 1.4em; }
 
-  /* desktop: sidebar */
+  /* ---------- desktop ---------- */
   @media (min-width: 720px) {
-    body { padding-bottom: 0; padding-left: 190px; }
+    body { padding-bottom: 0; padding-left: 200px; }
     nav {
-      top: 0; bottom: 0; right: auto; width: 190px; height: auto;
+      top: 0; bottom: 0; right: auto; width: 200px; height: auto;
       flex-direction: column; justify-content: flex-start;
       border-top: none; border-right: 1px solid var(--border);
-      padding: 60px 0 0;
+      background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none;
+      padding: var(--s4) var(--s2) 0;
     }
+    nav .brand {
+      display: flex; align-items: center; gap: 8px;
+      padding: var(--s2) var(--s3) var(--s5); font-size: 14px; font-weight: 640;
+      letter-spacing: -.01em; color: var(--text);
+    }
+    nav .brand .mark { width: 22px; height: 22px; border-radius: 6px;
+      background: var(--accent-strong); display: inline-flex; align-items: center; justify-content: center; }
+    nav .brand .mark svg { width: 13px; height: 13px; stroke: #fff; }
     nav button {
       flex: 0 0 auto; flex-direction: row; justify-content: flex-start;
-      gap: 10px; font-size: 14px; padding: 11px 20px;
+      gap: 10px; font-size: 13px; font-weight: 540; padding: 8px var(--s3);
+      border-radius: calc(var(--radius) - 3px); margin-bottom: 2px; color: var(--text-2);
     }
-    header { padding-left: 20px; }
-    main { padding: 20px; }
+    nav button svg { width: 17px; height: 17px; }
+    nav button:hover { background: var(--surface); color: var(--text); }
+    nav button.active { background: var(--accent-dim); color: var(--accent); }
+    header { padding-left: var(--s6); }
+    main { padding: var(--s6); max-width: 860px; }
+    .grid2 { grid-template-columns: 1fr 1fr; }
+    .today-head .greet { font-size: 24px; }
+    #habit-list { grid-template-columns: 1fr 1fr; }
+    .heatmap { grid-template-rows: repeat(7, 12px); gap: 4px; }
+    .heatmap .c { width: 12px; height: 12px; border-radius: 3px; }
   }
 </style>
 </head>
@@ -174,26 +349,45 @@
 <header>
   <h1 id="title">Today</h1>
   <span id="sync">…</span>
-  <button id="gear" title="Settings" aria-label="Settings">⚙︎</button>
+  <button id="gear" title="Settings" aria-label="Settings">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+  </button>
 </header>
 
 <nav id="nav">
-  <button data-view="today" class="active"><span class="ico">☀️</span>Today</button>
-  <button data-view="habits"><span class="ico">🔁</span>Habits</button>
-  <button data-view="tasks"><span class="ico">✅</span>Tasks</button>
-  <button data-view="money"><span class="ico">💰</span>Money</button>
-  <button data-view="sleep"><span class="ico">😴</span>Sleep</button>
+  <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></span>Life Tracker</div>
+  <button data-view="today" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Today</button>
+  <button data-view="habits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>Habits</button>
+  <button data-view="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>Tasks</button>
+  <button data-view="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>Money</button>
+  <button data-view="sleep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>Sleep</button>
 </nav>
 
 <main>
   <!-- TODAY -->
   <section id="view-today" class="view active">
-    <h2>Habits today</h2>
-    <div id="today-habits"></div>
-    <h2>Tasks due</h2>
-    <div id="today-tasks"></div>
-    <h2>Last night's sleep</h2>
-    <div id="today-sleep"></div>
+    <div class="today-head">
+      <div class="greet" id="greeting"></div>
+      <div class="date" id="today-date"></div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Habits</span><span class="panel-meta" id="today-habits-meta"></span></div>
+        <div id="today-habits"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Sleep</span><span class="panel-meta" id="today-sleep-meta"></span></div>
+        <div id="today-sleep"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Tasks due</span><span class="panel-meta" id="today-tasks-meta"></span></div>
+        <div id="today-tasks"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Money</span><span class="panel-meta" id="today-money-meta"></span></div>
+        <div id="today-money"></div>
+      </div>
+    </div>
   </section>
 
   <!-- HABITS -->
@@ -223,49 +417,65 @@
 
   <!-- MONEY -->
   <section id="view-money" class="view">
-    <form class="card" id="money-form">
+    <div class="panel" id="money-summary">
+      <div class="panel-head"><span class="panel-title" id="money-month"></span><span class="panel-meta">net</span></div>
+      <div class="hero" id="money-total"></div>
+      <div class="stat3">
+        <div><div class="lbl">In</div><div class="val" id="money-in" style="color:var(--green)"></div></div>
+        <div><div class="lbl">Out</div><div class="val" id="money-out" style="color:var(--red)"></div></div>
+      </div>
+    </div>
+    <form class="panel" id="money-form">
       <div class="fgrid">
-        <div><label class="f">Date</label><input id="money-date" type="date" required style="width:100%"></div>
+        <div><label class="f">Date</label><input id="money-date" type="date" required></div>
         <div><label class="f">Type</label>
-          <select id="money-type" style="width:100%">
+          <select id="money-type">
             <option value="contribution">Contribution</option>
             <option value="expense">Expense</option>
             <option value="note">Note</option>
           </select>
         </div>
-        <div><label class="f">Amount</label><input id="money-amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" style="width:100%"></div>
-        <div><label class="f">Label</label><input id="money-label" placeholder="What for" style="width:100%"></div>
+        <div><label class="f">Amount</label><input id="money-amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></div>
+        <div><label class="f">Label</label><input id="money-label" placeholder="What for"></div>
       </div>
       <button class="btn-primary btn-block">Add entry</button>
     </form>
-    <div class="totalbar"><span id="money-month"></span><b id="money-total"></b></div>
     <div id="money-list"></div>
   </section>
 
   <!-- SLEEP -->
   <section id="view-sleep" class="view">
-    <form class="card" id="sleep-form">
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Last 14 nights</span><span class="panel-meta">7-day avg <b id="sleep-avg" style="color:var(--text)"></b></span></div>
+      <div id="sleep-chart"></div>
+    </div>
+    <form class="panel" id="sleep-form">
       <div class="fgrid">
-        <div><label class="f">Night of</label><input id="sleep-date" type="date" required style="width:100%"></div>
+        <div><label class="f">Night of</label><input id="sleep-date" type="date" required></div>
         <div><label class="f">Quality</label><div class="stars" id="sleep-stars"></div></div>
-        <div><label class="f">Bedtime</label><input id="sleep-bed" type="time" required style="width:100%"></div>
-        <div><label class="f">Wake time</label><input id="sleep-wake" type="time" required style="width:100%"></div>
+        <div><label class="f">Bedtime</label><input id="sleep-bed" type="time" required></div>
+        <div><label class="f">Wake time</label><input id="sleep-wake" type="time" required></div>
       </div>
       <button class="btn-primary btn-block">Log sleep</button>
     </form>
-    <div class="totalbar"><span>Last 7 days avg</span><b id="sleep-avg"></b></div>
     <div id="sleep-list"></div>
   </section>
 
   <!-- SETTINGS -->
   <section id="view-settings" class="view">
-    <h2>GitHub connection</h2>
-    <div class="field"><label class="f">GitHub username</label><input id="set-user" autocapitalize="none" autocorrect="off"></div>
-    <div class="field"><label class="f">Data repo name</label><input id="set-repo" autocapitalize="none" autocorrect="off"></div>
-    <div class="field"><label class="f">Fine-grained PAT</label><input id="set-pat" type="password" autocapitalize="none" autocorrect="off"></div>
-    <button class="btn-primary" id="set-save">Save &amp; reconnect</button>
-    <button id="save-now" style="margin-left:8px">Sync now</button>
-    <div class="err" id="set-err"></div>
+    <div class="inner">
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">GitHub connection</span></div>
+        <div class="field"><label class="f">GitHub username</label><input id="set-user" autocapitalize="none" autocorrect="off"></div>
+        <div class="field"><label class="f">Data repo name</label><input id="set-repo" autocapitalize="none" autocorrect="off"></div>
+        <div class="field"><label class="f">Fine-grained PAT</label><input id="set-pat" type="password" autocapitalize="none" autocorrect="off"></div>
+        <div class="row">
+          <button class="btn-primary" id="set-save">Save &amp; reconnect</button>
+          <button class="btn-ghost" id="save-now">Sync now</button>
+        </div>
+        <div class="err" id="set-err"></div>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -524,31 +734,6 @@ function streak(habitId) {
   return n;
 }
 
-function habitCardHTML(h, withGrid) {
-  const t = todayStr();
-  let grid = "";
-  if (withGrid) {
-    grid = '<div class="days7">';
-    for (let i = 6; i >= 0; i--) {
-      const d = addDays(t, -i);
-      const lbl = new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "narrow" });
-      grid += `<div class="d${isChecked(h.id, d) ? " hit" : ""}${d === t ? " today" : ""}">${lbl}</div>`;
-    }
-    grid += "</div>";
-  }
-  const s = streak(h.id);
-  return `<div class="card">
-    <div class="row">
-      <button class="chk${isChecked(h.id, t) ? " on" : ""}" data-act="habit-toggle" data-id="${h.id}">✓</button>
-      <div class="grow">
-        <div>${esc(h.name)}</div>
-        <div class="dim">${h.freq >= 7 ? "daily" : h.freq + "×/week"}</div>
-      </div>
-      <span class="streak">${s > 0 ? "🔥 " + s : ""}</span>
-      ${withGrid ? `<button class="xbtn" data-act="habit-del" data-id="${h.id}" aria-label="Delete">✕</button>` : ""}
-    </div>${grid}</div>`;
-}
-
 $("#habit-form").addEventListener("submit", e => {
   e.preventDefault();
   const name = $("#habit-name").value.trim();
@@ -560,22 +745,6 @@ $("#habit-form").addEventListener("submit", e => {
 
 /* ---------- tasks ---------- */
 const activeTasks = () => data.tasks.filter(t => !t.deleted);
-
-function taskHTML(t) {
-  const today = todayStr();
-  let due = "";
-  if (t.due) {
-    const od = !t.done && t.due < today;
-    due = `<span class="due${od ? " overdue" : ""}">${od ? "overdue · " : ""}${fmtDate(t.due)}</span>`;
-  }
-  return `<div class="card task${t.done ? " done" : ""}">
-    <div class="row">
-      <button class="chk${t.done ? " on" : ""}" data-act="task-toggle" data-id="${t.id}">✓</button>
-      <div class="grow">${esc(t.title)}</div>
-      ${due}
-      <button class="xbtn" data-act="task-del" data-id="${t.id}" aria-label="Delete">✕</button>
-    </div></div>`;
-}
 
 $("#task-form").addEventListener("submit", e => {
   e.preventDefault();
@@ -634,24 +803,16 @@ function addSleep(date, bed, wake, quality) {
   data.sleep.push({ id: uid(), date, bed, wake, quality, ts: nowISO() });
   markDirty();
 }
-function sleepRowHTML(e, del) {
-  const q = e.quality ? " · " + "★".repeat(e.quality) : "";
-  return `<div class="card"><div class="row">
-    <div class="grow">
-      <div>${fmtDate(e.date)} <span class="dim">${esc(e.bed)} → ${esc(e.wake)}${q}</span></div>
-    </div>
-    <span class="amt">${fmtDur(sleepDuration(e))}</span>
-    ${del ? `<button class="xbtn" data-act="sleep-del" data-id="${e.id}" aria-label="Delete">✕</button>` : ""}
-  </div></div>`;
-}
 
 /* ---------- shared action clicks (event delegation) ---------- */
 document.querySelector("main").addEventListener("click", e => {
+  const g = e.target.closest("[data-goto]");
+  if (g) { showView(g.dataset.goto); return; }
   const b = e.target.closest("[data-act]");
   if (!b) return;
   const id = b.dataset.id;
   switch (b.dataset.act) {
-    case "habit-toggle": toggleCheck(id, todayStr()); break;
+    case "habit-toggle": flashId = id; toggleCheck(id, todayStr()); break;
     case "habit-del": {
       const h = data.habits.defs.find(x => x.id === id);
       if (h && confirm(`Delete habit "${h.name}"?`)) { h.deleted = true; h.ts = nowISO(); markDirty(); }
@@ -659,7 +820,7 @@ document.querySelector("main").addEventListener("click", e => {
     }
     case "task-toggle": {
       const t = data.tasks.find(x => x.id === id);
-      if (t) { t.done = !t.done; t.ts = nowISO(); markDirty(); }
+      if (t) { flashId = id; t.done = !t.done; t.ts = nowISO(); markDirty(); }
       break;
     }
     case "task-del": {
@@ -680,30 +841,276 @@ document.querySelector("main").addEventListener("click", e => {
   }
 });
 
+/* ================================================================
+   UI templates & charts (presentation only — no data logic below
+   touches storage or sync)
+   ================================================================ */
+
+let flashId = null;   // id of the element the user just toggled → gets a pop animation
+let ringPrev = null;  // previous completion ratio, so the ring animates between renders
+
+const TICK = '<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+
+/* rounded-top bar path: square at baseline, 4px-radius data end */
+function barPath(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h);
+  return `M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z`;
+}
+/* rounded-bottom bar (for negative values growing down from a baseline) */
+function barPathDown(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h);
+  return `M${x},${y} H${x + w} V${y + h - r} Q${x + w},${y + h} ${x + w - r},${y + h} H${x + r} Q${x},${y + h} ${x},${y + h - r} Z`;
+}
+
+/* completion ring (today card) — animates between renders via ringPrev */
+function ringSVG(done, total) {
+  const pct = total ? done / total : 0;
+  const C = 2 * Math.PI * 26;
+  const from = C * (1 - (ringPrev == null ? pct : ringPrev));
+  const to = C * (1 - pct);
+  ringPrev = pct;
+  return `<svg class="ring" viewBox="0 0 64 64" width="76" height="76" role="img" aria-label="${done} of ${total} habits done">
+    <circle class="ring-track" cx="32" cy="32" r="26"/>
+    <circle class="ring-fill" cx="32" cy="32" r="26" stroke-dasharray="${C.toFixed(2)}"
+      stroke-dashoffset="${from.toFixed(2)}" data-ring-to="${to.toFixed(2)}"/>
+    <text class="ring-num" x="32" y="31">${done}/${total}</text>
+    <text class="ring-sub" x="32" y="42">done</text>
+  </svg>`;
+}
+
+function animateRings() {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.querySelectorAll("[data-ring-to]").forEach(el => {
+      el.style.strokeDashoffset = el.dataset.ringTo;
+    });
+  }));
+}
+
+/* sleep quality → accent-hue intensity (1–5); no rating → neutral */
+const Q_RAMP = ["#3a3d70", "#4a4e9b", "#5b61c6", "#7b83f0", "#a3aaff"];
+const qColor = q => q ? Q_RAMP[Math.max(0, Math.min(4, q - 1))] : "#3c3c46";
+
+/* sleep bar chart for the last `nights` nights ending today */
+function sleepChartSVG(nights, height) {
+  const t = todayStr();
+  const byDate = {};
+  for (const s of data.sleep) if (!s.deleted) {
+    if (!byDate[s.date] || String(s.ts) > String(byDate[s.date].ts)) byDate[s.date] = s;
+  }
+  const days = [];
+  for (let i = nights - 1; i >= 0; i--) days.push(addDays(t, -i));
+  const entries = days.map(d => byDate[d]);
+  const have = entries.filter(Boolean);
+  if (!have.length) return null;
+
+  const W = 300, H = height, padB = 14, padT = 6;
+  const plotH = H - padB - padT;
+  const maxM = Math.max(9 * 60, ...have.map(sleepDuration));
+  const slot = W / nights;
+  const bw = Math.min(24, slot - 2);
+  const avg = have.reduce((s, e) => s + sleepDuration(e), 0) / have.length;
+  const avgY = padT + plotH * (1 - avg / maxM);
+
+  let bars = "";
+  days.forEach((d, i) => {
+    const e = entries[i];
+    if (!e) return;
+    const m = sleepDuration(e);
+    const h = Math.max(3, plotH * (m / maxM));
+    const x = i * slot + (slot - bw) / 2;
+    const y = padT + plotH - h;
+    bars += `<g class="bar"><path class="bar" d="${barPath(x, y, bw, h, 4)}" fill="${qColor(e.quality)}">
+      <title>${fmtDate(d)} — ${fmtDur(m)}${e.quality ? " · quality " + e.quality + "/5" : ""}</title></path></g>`;
+  });
+
+  const lblEvery = nights > 8 ? 2 : 1;
+  let ticks = "";
+  days.forEach((d, i) => {
+    if ((nights - 1 - i) % lblEvery) return;
+    const lbl = new Date(d + "T12:00:00").toLocaleDateString(undefined, { day: "numeric" });
+    ticks += `<text class="tick num" x="${i * slot + slot / 2}" y="${H - 3}" text-anchor="middle">${lbl}</text>`;
+  });
+
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sleep, last ${nights} nights">
+    <line class="grid-line" x1="0" y1="${padT + plotH}" x2="${W}" y2="${padT + plotH}"/>
+    ${bars}
+    <line class="avg-line" x1="0" y1="${avgY.toFixed(1)}" x2="${W - 26}" y2="${avgY.toFixed(1)}"/>
+    <text class="tick" x="${W}" y="${(avgY + 3).toFixed(1)}" text-anchor="end">avg</text>
+    ${ticks}
+  </svg>`;
+}
+
+/* 6-month net trend bars for the money card */
+function moneyTrendSVG() {
+  const t = todayStr();
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(t + "T12:00:00");
+    d.setDate(1); d.setMonth(d.getMonth() - i);
+    months.push(todayStr(d).slice(0, 7));
+  }
+  const nets = months.map(m => data.money
+    .filter(e => !e.deleted && e.date.slice(0, 7) === m)
+    .reduce((s, e) => s + (e.type === "contribution" ? +e.amount : e.type === "expense" ? -e.amount : 0), 0));
+  if (!nets.some(n => n !== 0)) return null;
+
+  const W = 300, H = 72, padB = 13, padT = 4;
+  const plotH = H - padB - padT;
+  const maxAbs = Math.max(...nets.map(Math.abs), 1);
+  const hasNeg = nets.some(n => n < 0);
+  const zeroY = hasNeg ? padT + plotH / 2 : padT + plotH;
+  const scale = (hasNeg ? plotH / 2 : plotH) / maxAbs;
+  const slot = W / 6;
+  const bw = Math.min(24, slot - 8);
+
+  let bars = "", ticks = "";
+  months.forEach((m, i) => {
+    const n = nets[i];
+    const h = Math.max(n === 0 ? 0 : 3, Math.abs(n) * scale);
+    const x = i * slot + (slot - bw) / 2;
+    const path = n >= 0 ? barPath(x, zeroY - h, bw, h, 4) : barPathDown(x, zeroY, bw, h, 4);
+    const name = new Date(m + "-15T12:00:00").toLocaleDateString(undefined, { month: "short" });
+    if (n !== 0 || true) bars += `<g class="bar"><path class="bar" d="${path}" fill="${n < 0 ? "var(--red)" : "var(--green)"}" ${n === 0 ? 'opacity="0"' : ""}>
+      <title>${name} — ${n < 0 ? "−" : "+"}${fmtMoney(Math.abs(n))}</title></path></g>`;
+    ticks += `<text class="tick" x="${i * slot + slot / 2}" y="${H - 2}" text-anchor="middle">${name}</text>`;
+  });
+
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Net by month, last 6 months">
+    <line class="grid-line" x1="0" y1="${zeroY}" x2="${W}" y2="${zeroY}"/>
+    ${bars}${ticks}
+  </svg>`;
+}
+
+/* 12-week contribution heatmap (84 days ending today; columns are weeks) */
+function heatmapHTML(habitId) {
+  const t = todayStr();
+  let cells = "";
+  for (let col = 0; col < 12; col++) {
+    for (let row = 0; row < 7; row++) {
+      const d = addDays(t, -((11 - col) * 7 + (6 - row)));
+      const hit = isChecked(habitId, d);
+      cells += `<span class="c${hit ? " hit" : ""}${d === t ? " today" : ""}" title="${fmtDate(d)}${hit ? " ✓" : ""}"></span>`;
+    }
+  }
+  return `<div class="heatmap" aria-label="Last 12 weeks">${cells}</div>`;
+}
+
+/* habit card for the Habits tab */
+function habitCardHTML(h) {
+  const t = todayStr();
+  const s = streak(h.id);
+  const on = isChecked(h.id, t);
+  return `<div class="panel">
+    <div class="row">
+      <button class="chk${on ? " on" : ""}${flashId === h.id && on ? " pop" : ""}" data-act="habit-toggle" data-id="${h.id}" aria-label="Toggle today">${TICK}</button>
+      <div class="grow">
+        <div style="font-weight:560">${esc(h.name)}</div>
+        <div class="dim">${h.freq >= 7 ? "daily" : h.freq + "×/week"}</div>
+      </div>
+      ${s > 0 ? `<span class="streak">🔥 ${s}</span>` : ""}
+      <button class="xbtn" data-act="habit-del" data-id="${h.id}" aria-label="Delete">✕</button>
+    </div>
+    ${heatmapHTML(h.id)}
+  </div>`;
+}
+
+/* habit chip for the Today card */
+function habitChipHTML(h) {
+  const on = isChecked(h.id, todayStr());
+  return `<button class="chip${on ? " on" : ""}${flashId === h.id && on ? " pop" : ""}" data-act="habit-toggle" data-id="${h.id}">
+    <span class="dot">${TICK}</span>${esc(h.name)}
+  </button>`;
+}
+
+/* task row */
+function taskHTML(t, compact) {
+  const today = todayStr();
+  let due = "";
+  if (t.due) {
+    const od = !t.done && t.due < today;
+    due = `<span class="pill${od ? " overdue" : ""}">${od ? "overdue · " : ""}${fmtDate(t.due)}</span>`;
+  }
+  return `<div class="list-row task${t.done ? " done" : ""}">
+    <button class="chk${t.done ? " on" : ""}${flashId === t.id && t.done ? " pop" : ""}" data-act="task-toggle" data-id="${t.id}" aria-label="Toggle done">${TICK}</button>
+    <div class="grow t-title">${esc(t.title)}</div>
+    ${due}
+    ${compact ? "" : `<button class="xbtn" data-act="task-del" data-id="${t.id}" aria-label="Delete">✕</button>`}
+  </div>`;
+}
+
+/* sleep list row */
+function sleepRowHTML(e) {
+  const q = e.quality ? `<span style="color:${qColor(e.quality)}">${"★".repeat(e.quality)}</span>` : "";
+  return `<div class="list-row">
+    <div class="grow">
+      <div style="font-weight:540">${fmtDate(e.date)}</div>
+      <div class="dim">${esc(e.bed)} → ${esc(e.wake)} ${q}</div>
+    </div>
+    <span class="amt">${fmtDur(sleepDuration(e))}</span>
+    <button class="xbtn" data-act="sleep-del" data-id="${e.id}" aria-label="Delete">✕</button>
+  </div>`;
+}
+
+const MONEY_ICONS = {
+  contribution: '<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+  expense: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>',
+  note: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>'
+};
+
+function moneyRowHTML(m) {
+  return `<div class="list-row">
+    <span class="ticon ${m.type}">${MONEY_ICONS[m.type] || MONEY_ICONS.note}</span>
+    <div class="grow">
+      <div style="font-weight:540">${esc(m.label) || '<span class="dim">(no label)</span>'}</div>
+      <div class="dim">${fmtDate(m.date)}</div>
+    </div>
+    <span class="amt ${m.type}">${m.type === "note" ? "note" : (m.type === "expense" ? "−" : "+") + fmtMoney(+m.amount)}</span>
+    <button class="xbtn" data-act="money-del" data-id="${m.id}" aria-label="Delete">✕</button>
+  </div>`;
+}
+
 /* ---------- render ---------- */
 function render() {
   const t = todayStr();
 
-  // Today view
+  /* today header: greeting + date */
+  const now = new Date();
+  const hr = now.getHours();
+  $("#greeting").textContent = hr < 5 ? "Good night" : hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+  $("#today-date").textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+
+  /* --- today: habits card --- */
   const habs = activeHabits();
+  const doneCount = habs.filter(h => isChecked(h.id, t)).length;
+  $("#today-habits-meta").textContent = habs.length ? `${doneCount} of ${habs.length}` : "";
   $("#today-habits").innerHTML = habs.length
-    ? habs.map(h => habitCardHTML(h, false)).join("")
-    : '<div class="empty">No habits yet — add some in the Habits tab.</div>';
+    ? `<div class="ring-wrap">${ringSVG(doneCount, habs.length)}
+         <div class="dim" style="font-size:13px">${doneCount === habs.length ? "All done for today." : (habs.length - doneCount) + " left today"}</div>
+       </div>
+       <div class="chips">${habs.map(habitChipHTML).join("")}</div>`
+    : `<div class="empty-state"><p>Track something daily — it adds up.</p>
+       <button class="btn-primary" data-goto="habits">Add a habit</button></div>`;
 
+  /* --- today: tasks card --- */
   const dueTasks = activeTasks().filter(x => !x.done && x.due && x.due <= t);
+  $("#today-tasks-meta").textContent = dueTasks.length ? `${dueTasks.length} due` : "";
   $("#today-tasks").innerHTML = dueTasks.length
-    ? dueTasks.sort((a, b) => a.due.localeCompare(b.due)).map(taskHTML).join("")
-    : '<div class="empty">Nothing due today.</div>';
+    ? dueTasks.sort((a, b) => a.due.localeCompare(b.due)).map(x => taskHTML(x, true)).join("")
+    : `<div class="empty-state"><p>Nothing due today.</p>
+       <button class="btn-ghost" data-goto="tasks">View all tasks</button></div>`;
 
+  /* --- today: sleep card --- */
   const lastNight = addDays(t, -1);
   const ln = data.sleep.filter(s => !s.deleted && (s.date === lastNight || s.date === t))
                        .sort((a, b) => b.date.localeCompare(a.date))[0];
+  const miniChart = sleepChartSVG(7, 84);
+  $("#today-sleep-meta").textContent = ln && ln.quality ? "★".repeat(ln.quality) : "";
   $("#today-sleep").innerHTML = ln
-    ? sleepRowHTML(ln, false)
-    : `<div class="card"><div class="row">
-         <div class="grow dim">Not logged yet</div>
-         <button data-act-quick="sleep" id="quick-sleep">Log last night</button>
-       </div></div>`;
+    ? `<div class="hero">${fmtDur(sleepDuration(ln)).replace("h ", "<small>h</small> ").replace(/m$/, "<small>m</small>")}</div>
+       <div class="dim" style="margin-top:2px">${esc(ln.bed)} → ${esc(ln.wake)} · last night</div>
+       ${miniChart || ""}`
+    : `<div class="empty-state"><p>Last night isn't logged yet.</p>
+       <button class="btn-primary" id="quick-sleep">Log last night</button></div>`;
   const qs = $("#quick-sleep");
   if (qs) qs.addEventListener("click", () => {
     $("#sleep-date").value = lastNight;
@@ -711,50 +1118,67 @@ function render() {
     $("#sleep-bed").focus();
   });
 
-  // Habits view
-  $("#habit-list").innerHTML = habs.length
-    ? habs.map(h => habitCardHTML(h, true)).join("")
-    : '<div class="empty">No habits yet.</div>';
+  /* --- today: money card --- */
+  const month = t.slice(0, 7);
+  const entries = data.money.filter(m => !m.deleted).sort((a, b) => b.date.localeCompare(a.date) || String(b.ts).localeCompare(String(a.ts)));
+  const monthEntries = entries.filter(m => m.date.slice(0, 7) === month);
+  const monthIn = monthEntries.filter(m => m.type === "contribution").reduce((s, m) => s + +m.amount, 0);
+  const monthOut = monthEntries.filter(m => m.type === "expense").reduce((s, m) => s + +m.amount, 0);
+  const monthTotal = monthIn - monthOut;
+  const trend = moneyTrendSVG();
+  $("#today-money-meta").textContent = new Date(t + "T12:00:00").toLocaleDateString(undefined, { month: "long" }) + " net";
+  $("#today-money").innerHTML = entries.length
+    ? `<div class="hero ${monthTotal < 0 ? "neg" : "pos"}">${monthTotal < 0 ? "−" : "+"}${fmtMoney(Math.abs(monthTotal))}</div>
+       <div class="dim" style="margin-top:2px">${monthEntries.length} ${monthEntries.length === 1 ? "entry" : "entries"} this month</div>
+       ${trend || ""}`
+    : `<div class="empty-state"><p>No money activity yet.</p>
+       <button class="btn-ghost" data-goto="money">Add an entry</button></div>`;
 
-  // Tasks view: incomplete first, then by due date (no due last), then newest
+  /* --- habits view --- */
+  $("#habit-list").innerHTML = habs.length
+    ? habs.map(habitCardHTML).join("")
+    : `<div class="panel empty-state"><p>No habits yet — add your first one above.</p></div>`;
+
+  /* --- tasks view: incomplete first, then by due date (no due last), then newest --- */
   const tasks = activeTasks().slice().sort((a, b) =>
     (a.done - b.done) ||
     ((a.due || "9999").localeCompare(b.due || "9999")) ||
     String(b.ts).localeCompare(String(a.ts)));
-  $("#task-list").innerHTML = tasks.length ? tasks.map(taskHTML).join("") : '<div class="empty">No tasks.</div>';
+  $("#task-list").innerHTML = tasks.length
+    ? `<div class="panel">${tasks.map(x => taskHTML(x, false)).join("")}</div>`
+    : `<div class="panel empty-state"><p>No tasks yet — capture one above.</p></div>`;
 
-  // Money view
-  const month = t.slice(0, 7);
-  const entries = data.money.filter(m => !m.deleted).sort((a, b) => b.date.localeCompare(a.date) || String(b.ts).localeCompare(String(a.ts)));
-  const monthTotal = entries.filter(m => m.date.slice(0, 7) === month)
-    .reduce((s, m) => s + (m.type === "contribution" ? +m.amount : m.type === "expense" ? -m.amount : 0), 0);
-  $("#money-month").textContent = new Date(t + "T12:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" }) + " net";
-  $("#money-total").textContent = fmtMoney(monthTotal);
-  $("#money-total").style.color = monthTotal < 0 ? "var(--red)" : "var(--green)";
-  $("#money-list").innerHTML = entries.length ? entries.map(m => `
-    <div class="card"><div class="row">
-      <div class="grow">
-        <div>${esc(m.label) || '<span class="dim">(no label)</span>'}</div>
-        <div class="dim">${fmtDate(m.date)} · ${m.type}</div>
-      </div>
-      <span class="amt ${m.type}">${m.type === "note" ? "" : (m.type === "expense" ? "−" : "+") + fmtMoney(+m.amount)}</span>
-      <button class="xbtn" data-act="money-del" data-id="${m.id}" aria-label="Delete">✕</button>
-    </div></div>`).join("") : '<div class="empty">No entries.</div>';
+  /* --- money view --- */
+  $("#money-month").textContent = new Date(t + "T12:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  $("#money-total").textContent = (monthTotal < 0 ? "−" : "+") + fmtMoney(Math.abs(monthTotal));
+  $("#money-total").className = "hero " + (monthTotal < 0 ? "neg" : "pos");
+  $("#money-in").textContent = "+" + fmtMoney(monthIn);
+  $("#money-out").textContent = "−" + fmtMoney(monthOut);
+  $("#money-list").innerHTML = entries.length
+    ? `<div class="panel">${entries.map(moneyRowHTML).join("")}</div>`
+    : `<div class="panel empty-state"><p>No entries yet — log your first above.</p></div>`;
 
-  // Sleep view
+  /* --- sleep view --- */
   const sleeps = data.sleep.filter(s => !s.deleted).sort((a, b) => b.date.localeCompare(a.date));
   const week = sleeps.filter(s => s.date >= addDays(t, -7));
   $("#sleep-avg").textContent = week.length
     ? fmtDur(week.reduce((s, e) => s + sleepDuration(e), 0) / week.length)
     : "—";
-  $("#sleep-list").innerHTML = week.length ? week.map(e => sleepRowHTML(e, true)).join("") : '<div class="empty">No sleep logged in the last 7 days.</div>';
+  const bigChart = sleepChartSVG(14, 110);
+  $("#sleep-chart").innerHTML = bigChart || '<div class="empty">No nights logged yet — the chart fills in as you log.</div>';
+  $("#sleep-list").innerHTML = week.length
+    ? `<div class="panel">${week.map(sleepRowHTML).join("")}</div>`
+    : `<div class="panel empty-state"><p>No sleep logged in the last 7 days.</p></div>`;
 
-  // Settings view
+  /* --- settings view --- */
   if (cfg) {
     $("#set-user").value = cfg.user;
     $("#set-repo").value = cfg.repo;
     $("#set-pat").value = cfg.pat;
   }
+
+  flashId = null;
+  animateRings();
 }
 
 /* ---------- boot ---------- */

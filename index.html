@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Life Tracker</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #21262d;
+    --border: #30363d;
+    --fg: #e6edf3;
+    --fg-dim: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --red: #f85149;
+    --yellow: #d29922;
+    --tabbar-h: 52px;
+    --header-h: 46px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  }
+  button, input, select {
+    font: inherit;
+    color: inherit;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  button { cursor: pointer; padding: 6px 12px; -webkit-tap-highlight-color: transparent; }
+  button:active { opacity: .7; }
+  input, select { padding: 7px 10px; }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  input[type="date"], input[type="time"] { min-height: 36px; }
+
+  /* header */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    height: var(--header-h);
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 14px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { font-size: 16px; font-weight: 600; flex: 1; }
+  #sync {
+    font-size: 12px; padding: 3px 9px; border-radius: 10px;
+    background: var(--bg3); color: var(--fg-dim);
+    white-space: nowrap;
+  }
+  #sync.synced { color: var(--green); }
+  #sync.saving { color: var(--yellow); }
+  #sync.error  { color: var(--red); cursor: pointer; }
+  #gear { background: none; border: none; font-size: 18px; padding: 4px 6px; }
+
+  /* nav */
+  nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
+    height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    display: flex;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+  }
+  nav button {
+    flex: 1; background: none; border: none; border-radius: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1px; font-size: 11px; color: var(--fg-dim); padding: 4px 0;
+  }
+  nav button .ico { font-size: 19px; line-height: 1; }
+  nav button.active { color: var(--accent); }
+
+  main { padding: 14px; max-width: 640px; margin: 0 auto; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: var(--fg-dim); margin: 18px 0 8px; }
+  h2:first-child { margin-top: 0; }
+  .empty { color: var(--fg-dim); font-size: 14px; padding: 8px 0; }
+
+  .card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 8px;
+  }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row .grow { flex: 1; min-width: 0; }
+  .dim { color: var(--fg-dim); font-size: 13px; }
+  .danger { color: var(--red); }
+  .addform { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .addform input { flex: 1; min-width: 0; }
+  .addform input[type="date"] { flex: 0 1 auto; }
+
+  /* check button */
+  .chk {
+    width: 34px; height: 34px; min-width: 34px; border-radius: 50%;
+    border: 2px solid var(--border); background: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: transparent; padding: 0;
+  }
+  .chk.on { background: var(--green); border-color: var(--green); color: #fff; }
+
+  /* habit 7-day grid */
+  .days7 { display: flex; gap: 4px; margin-top: 7px; }
+  .days7 .d {
+    flex: 1; height: 26px; border-radius: 4px;
+    background: var(--bg3); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: var(--fg-dim);
+  }
+  .days7 .d.hit { background: rgba(63,185,80,.25); border-color: var(--green); color: var(--green); }
+  .days7 .d.today { border-color: var(--accent); }
+  .streak { font-size: 13px; color: var(--yellow); white-space: nowrap; }
+
+  /* tasks */
+  .task.done .grow { text-decoration: line-through; color: var(--fg-dim); }
+  .due { font-size: 12px; color: var(--fg-dim); }
+  .due.overdue { color: var(--red); }
+  .xbtn { background: none; border: none; color: var(--fg-dim); font-size: 16px; padding: 4px 8px; }
+
+  /* money */
+  .amt { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .amt.contribution { color: var(--green); }
+  .amt.expense { color: var(--red); }
+  .totalbar { display: flex; justify-content: space-between; font-size: 14px; padding: 6px 2px 10px; color: var(--fg-dim); }
+  .totalbar b { color: var(--fg); }
+
+  /* rating */
+  .stars { display: flex; gap: 4px; }
+  .stars button { background: none; border: none; font-size: 20px; padding: 2px 3px; color: var(--border); }
+  .stars button.on { color: var(--yellow); }
+
+  label.f { display: block; font-size: 12px; color: var(--fg-dim); margin-bottom: 3px; }
+  .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #04121f; font-weight: 600; }
+  .btn-block { width: 100%; margin-top: 10px; }
+
+  /* settings / setup */
+  #setup { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow: auto; padding: 24px 16px; }
+  #setup .inner, #view-settings { max-width: 480px; margin: 0 auto; }
+  #setup h1 { font-size: 20px; margin-bottom: 6px; }
+  #setup p { color: var(--fg-dim); font-size: 14px; margin-bottom: 16px; }
+  .field { margin-bottom: 14px; }
+  .field input { width: 100%; }
+  .err { color: var(--red); font-size: 14px; margin-top: 10px; min-height: 1.4em; }
+
+  /* desktop: sidebar */
+  @media (min-width: 720px) {
+    body { padding-bottom: 0; padding-left: 190px; }
+    nav {
+      top: 0; bottom: 0; right: auto; width: 190px; height: auto;
+      flex-direction: column; justify-content: flex-start;
+      border-top: none; border-right: 1px solid var(--border);
+      padding: 60px 0 0;
+    }
+    nav button {
+      flex: 0 0 auto; flex-direction: row; justify-content: flex-start;
+      gap: 10px; font-size: 14px; padding: 11px 20px;
+    }
+    header { padding-left: 20px; }
+    main { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="title">Today</h1>
+  <span id="sync">…</span>
+  <button id="gear" title="Settings" aria-label="Settings">⚙︎</button>
+</header>
+
+<nav id="nav">
+  <button data-view="today" class="active"><span class="ico">☀️</span>Today</button>
+  <button data-view="habits"><span class="ico">🔁</span>Habits</button>
+  <button data-view="tasks"><span class="ico">✅</span>Tasks</button>
+  <button data-view="money"><span class="ico">💰</span>Money</button>
+  <button data-view="sleep"><span class="ico">😴</span>Sleep</button>
+</nav>
+
+<main>
+  <!-- TODAY -->
+  <section id="view-today" class="view active">
+    <h2>Habits today</h2>
+    <div id="today-habits"></div>
+    <h2>Tasks due</h2>
+    <div id="today-tasks"></div>
+    <h2>Last night's sleep</h2>
+    <div id="today-sleep"></div>
+  </section>
+
+  <!-- HABITS -->
+  <section id="view-habits" class="view">
+    <form class="addform" id="habit-form">
+      <input id="habit-name" placeholder="New habit" required>
+      <select id="habit-freq">
+        <option value="7">Daily</option>
+        <option value="5">5×/week</option>
+        <option value="3">3×/week</option>
+        <option value="1">1×/week</option>
+      </select>
+      <button class="btn-primary">Add</button>
+    </form>
+    <div id="habit-list"></div>
+  </section>
+
+  <!-- TASKS -->
+  <section id="view-tasks" class="view">
+    <form class="addform" id="task-form">
+      <input id="task-title" placeholder="New task" required>
+      <input id="task-due" type="date" title="Due date (optional)">
+      <button class="btn-primary">Add</button>
+    </form>
+    <div id="task-list"></div>
+  </section>
+
+  <!-- MONEY -->
+  <section id="view-money" class="view">
+    <form class="card" id="money-form">
+      <div class="fgrid">
+        <div><label class="f">Date</label><input id="money-date" type="date" required style="width:100%"></div>
+        <div><label class="f">Type</label>
+          <select id="money-type" style="width:100%">
+            <option value="contribution">Contribution</option>
+            <option value="expense">Expense</option>
+            <option value="note">Note</option>
+          </select>
+        </div>
+        <div><label class="f">Amount</label><input id="money-amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" style="width:100%"></div>
+        <div><label class="f">Label</label><input id="money-label" placeholder="What for" style="width:100%"></div>
+      </div>
+      <button class="btn-primary btn-block">Add entry</button>
+    </form>
+    <div class="totalbar"><span id="money-month"></span><b id="money-total"></b></div>
+    <div id="money-list"></div>
+  </section>
+
+  <!-- SLEEP -->
+  <section id="view-sleep" class="view">
+    <form class="card" id="sleep-form">
+      <div class="fgrid">
+        <div><label class="f">Night of</label><input id="sleep-date" type="date" required style="width:100%"></div>
+        <div><label class="f">Quality</label><div class="stars" id="sleep-stars"></div></div>
+        <div><label class="f">Bedtime</label><input id="sleep-bed" type="time" required style="width:100%"></div>
+        <div><label class="f">Wake time</label><input id="sleep-wake" type="time" required style="width:100%"></div>
+      </div>
+      <button class="btn-primary btn-block">Log sleep</button>
+    </form>
+    <div class="totalbar"><span>Last 7 days avg</span><b id="sleep-avg"></b></div>
+    <div id="sleep-list"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="view">
+    <h2>GitHub connection</h2>
+    <div class="field"><label class="f">GitHub username</label><input id="set-user" autocapitalize="none" autocorrect="off"></div>
+    <div class="field"><label class="f">Data repo name</label><input id="set-repo" autocapitalize="none" autocorrect="off"></div>
+    <div class="field"><label class="f">Fine-grained PAT</label><input id="set-pat" type="password" autocapitalize="none" autocorrect="off"></div>
+    <button class="btn-primary" id="set-save">Save &amp; reconnect</button>
+    <button id="save-now" style="margin-left:8px">Sync now</button>
+    <div class="err" id="set-err"></div>
+  </section>
+</main>
+
+<!-- FIRST-RUN SETUP -->
+<div id="setup" hidden>
+  <div class="inner">
+    <h1>Life Tracker setup</h1>
+    <p>Data is stored as <code>data.json</code> in a private GitHub repo of yours. Enter your GitHub username, the repo name, and a fine-grained PAT with read/write Contents access to that repo. Everything is kept in this browser's localStorage only.</p>
+    <div class="field"><label class="f">GitHub username</label><input id="su-user" autocapitalize="none" autocorrect="off" placeholder="octocat"></div>
+    <div class="field"><label class="f">Data repo name</label><input id="su-repo" autocapitalize="none" autocorrect="off" placeholder="life-data"></div>
+    <div class="field"><label class="f">Fine-grained PAT</label><input id="su-pat" type="password" autocapitalize="none" autocorrect="off" placeholder="github_pat_…"></div>
+    <button class="btn-primary btn-block" id="su-go">Connect</button>
+    <div class="err" id="su-err"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ---------- utils ---------- */
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+const nowISO = () => new Date().toISOString();
+const todayStr = (d = new Date()) => {
+  const p = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+};
+const addDays = (dateStr, n) => {
+  const d = new Date(dateStr + "T12:00:00");
+  d.setDate(d.getDate() + n);
+  return todayStr(d);
+};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtDate = ds => {
+  const d = new Date(ds + "T12:00:00");
+  return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+};
+const fmtDur = mins => Math.floor(mins / 60) + "h " + String(Math.round(mins % 60)).padStart(2, "0") + "m";
+const fmtMoney = n => (n < 0 ? "-" : "") + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// unicode-safe base64
+const b64enc = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), c => c.charCodeAt(0)));
+
+/* ---------- config & local state ---------- */
+const LS = { cfg: "lt.cfg", data: "lt.data", dirty: "lt.dirty" };
+let cfg = null;           // {user, repo, pat}
+let data = null;          // {habits:{defs,checks}, tasks, money, sleep}
+let sha = null;           // sha of data.json from last read
+let dirty = false;        // unsynced local changes
+let saveTimer = null;
+let saving = false;
+
+const emptyData = () => ({ habits: { defs: [], checks: [] }, tasks: [], money: [], sleep: [] });
+
+function normalize(d) {
+  d = d && typeof d === "object" ? d : {};
+  const out = emptyData();
+  if (d.habits && typeof d.habits === "object") {
+    out.habits.defs = Array.isArray(d.habits.defs) ? d.habits.defs : [];
+    out.habits.checks = Array.isArray(d.habits.checks) ? d.habits.checks : [];
+  }
+  for (const k of ["tasks", "money", "sleep"]) out[k] = Array.isArray(d[k]) ? d[k] : [];
+  return out;
+}
+
+function loadLocal() {
+  try { cfg = JSON.parse(localStorage.getItem(LS.cfg)); } catch { cfg = null; }
+  try { data = normalize(JSON.parse(localStorage.getItem(LS.data))); } catch { data = emptyData(); }
+  if (!data) data = emptyData();
+  dirty = localStorage.getItem(LS.dirty) === "1";
+}
+function persistLocal() {
+  localStorage.setItem(LS.data, JSON.stringify(data));
+  localStorage.setItem(LS.dirty, dirty ? "1" : "0");
+}
+
+/* ---------- sync status ---------- */
+function setSync(state, msg) {
+  const el = $("#sync");
+  el.className = state;
+  el.textContent = msg || { synced: "synced", saving: "saving…", error: "error", offline: "offline" }[state] || state;
+}
+$("#sync").addEventListener("click", () => { if ($("#sync").className === "error") syncNow(); });
+
+/* ---------- GitHub Contents API ---------- */
+function api(path, opts = {}) {
+  return fetch(`https://api.github.com/repos/${cfg.user}/${cfg.repo}/${path}`, {
+    ...opts,
+    headers: {
+      "Accept": "application/vnd.github+json",
+      "Authorization": "Bearer " + cfg.pat,
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(opts.headers || {})
+    }
+  });
+}
+
+async function fetchRemote() {
+  const r = await api("contents/data.json", { cache: "no-store" });
+  if (r.status === 404) return { data: null, sha: null };
+  if (!r.ok) throw new Error("GitHub read failed: " + r.status + " " + (await r.text()).slice(0, 200));
+  const j = await r.json();
+  return { data: normalize(JSON.parse(b64dec(j.content))), sha: j.sha };
+}
+
+async function putRemote(body, curSha) {
+  const payload = {
+    message: "life-tracker: update " + nowISO(),
+    content: b64enc(JSON.stringify(body, null, 2))
+  };
+  if (curSha) payload.sha = curSha;
+  const r = await api("contents/data.json", { method: "PUT", body: JSON.stringify(payload) });
+  if (!r.ok) {
+    const e = new Error("GitHub write failed: " + r.status);
+    e.status = r.status;
+    throw e;
+  }
+  return (await r.json()).content.sha;
+}
+
+/* Append-only merge: union of entries by id; on same id, keep the newer ts. */
+function mergeLists(a, b) {
+  const m = new Map();
+  for (const e of a) if (e && e.id) m.set(e.id, e);
+  for (const e of b) {
+    if (!e || !e.id) continue;
+    const cur = m.get(e.id);
+    if (!cur || String(e.ts || "") >= String(cur.ts || "")) m.set(e.id, e);
+  }
+  return [...m.values()];
+}
+function mergeData(remote, local) {
+  return {
+    habits: {
+      defs: mergeLists(remote.habits.defs, local.habits.defs),
+      checks: mergeLists(remote.habits.checks, local.habits.checks)
+    },
+    tasks: mergeLists(remote.tasks, local.tasks),
+    money: mergeLists(remote.money, local.money),
+    sleep: mergeLists(remote.sleep, local.sleep)
+  };
+}
+
+async function syncNow() {
+  if (!cfg || saving) return;
+  saving = true;
+  setSync("saving");
+  try {
+    if (!dirty) {
+      // pull only
+      const rem = await fetchRemote();
+      if (rem.sha) { data = rem.data; sha = rem.sha; persistLocal(); render(); }
+      else { dirty = true; }  // no remote file yet: create it below
+    }
+    if (dirty) {
+      try {
+        sha = await putRemote(data, sha);
+      } catch (e) {
+        if (e.status === 409 || e.status === 422) {
+          // stale sha: refetch, merge, retry once
+          const rem = await fetchRemote();
+          data = rem.sha ? mergeData(rem.data, data) : data;
+          sha = await putRemote(data, rem.sha);
+          persistLocal();
+          render();
+        } else throw e;
+      }
+      dirty = false;
+      persistLocal();
+    }
+    setSync("synced");
+  } catch (e) {
+    console.error(e);
+    persistLocal(); // queue: local data + dirty flag survive; retried on next load / next save
+    setSync("error", navigator.onLine === false ? "offline — queued" : "sync error — tap to retry");
+  } finally {
+    saving = false;
+  }
+}
+
+function markDirty() {
+  dirty = true;
+  persistLocal();
+  render();
+  setSync("saving", "unsaved…");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(syncNow, 2500); // debounce batches rapid edits into one commit
+}
+
+/* ---------- setup / settings ---------- */
+function showSetup() {
+  $("#setup").hidden = false;
+  $("#su-user").focus();
+}
+$("#su-go").addEventListener("click", async () => {
+  const c = { user: $("#su-user").value.trim(), repo: $("#su-repo").value.trim(), pat: $("#su-pat").value.trim() };
+  if (!c.user || !c.repo || !c.pat) { $("#su-err").textContent = "All three fields are required."; return; }
+  $("#su-err").textContent = "";
+  cfg = c;
+  try {
+    await fetchRemote(); // validates repo + token (404 for missing file is fine)
+    localStorage.setItem(LS.cfg, JSON.stringify(cfg));
+    $("#setup").hidden = true;
+    boot();
+  } catch (e) {
+    cfg = null;
+    $("#su-err").textContent = "Could not reach the repo — check username, repo name and PAT. (" + e.message + ")";
+  }
+});
+
+$("#gear").addEventListener("click", () => showView("settings"));
+$("#set-save").addEventListener("click", async () => {
+  const c = { user: $("#set-user").value.trim(), repo: $("#set-repo").value.trim(), pat: $("#set-pat").value.trim() };
+  if (!c.user || !c.repo || !c.pat) { $("#set-err").textContent = "All three fields are required."; return; }
+  cfg = c;
+  localStorage.setItem(LS.cfg, JSON.stringify(cfg));
+  sha = null;
+  $("#set-err").textContent = "";
+  await syncNow();
+  if ($("#sync").className === "synced") showView("today");
+  else $("#set-err").textContent = "Saved, but sync failed — check the values.";
+});
+$("#save-now").addEventListener("click", syncNow);
+
+/* ---------- navigation ---------- */
+const VIEWS = { today: "Today", habits: "Habits", tasks: "Tasks", money: "Money", sleep: "Sleep", settings: "Settings" };
+let curView = "today";
+function showView(v) {
+  curView = v;
+  document.querySelectorAll(".view").forEach(el => el.classList.toggle("active", el.id === "view-" + v));
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+  $("#title").textContent = VIEWS[v];
+  render();
+}
+$("#nav").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b) showView(b.dataset.view);
+});
+
+/* ---------- habits ---------- */
+const activeHabits = () => data.habits.defs.filter(h => !h.deleted);
+const isChecked = (habitId, date) => data.habits.checks.some(c => c.habitId === habitId && c.date === date && !c.deleted);
+
+function toggleCheck(habitId, date) {
+  const ex = data.habits.checks.find(c => c.habitId === habitId && c.date === date);
+  if (ex) { ex.deleted = !ex.deleted; ex.ts = nowISO(); }
+  else data.habits.checks.push({ id: uid(), habitId, date, ts: nowISO() });
+  markDirty();
+}
+
+function streak(habitId) {
+  let n = 0, d = todayStr();
+  if (!isChecked(habitId, d)) d = addDays(d, -1); // today not done yet doesn't break the streak
+  while (isChecked(habitId, d)) { n++; d = addDays(d, -1); }
+  return n;
+}
+
+function habitCardHTML(h, withGrid) {
+  const t = todayStr();
+  let grid = "";
+  if (withGrid) {
+    grid = '<div class="days7">';
+    for (let i = 6; i >= 0; i--) {
+      const d = addDays(t, -i);
+      const lbl = new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "narrow" });
+      grid += `<div class="d${isChecked(h.id, d) ? " hit" : ""}${d === t ? " today" : ""}">${lbl}</div>`;
+    }
+    grid += "</div>";
+  }
+  const s = streak(h.id);
+  return `<div class="card">
+    <div class="row">
+      <button class="chk${isChecked(h.id, t) ? " on" : ""}" data-act="habit-toggle" data-id="${h.id}">✓</button>
+      <div class="grow">
+        <div>${esc(h.name)}</div>
+        <div class="dim">${h.freq >= 7 ? "daily" : h.freq + "×/week"}</div>
+      </div>
+      <span class="streak">${s > 0 ? "🔥 " + s : ""}</span>
+      ${withGrid ? `<button class="xbtn" data-act="habit-del" data-id="${h.id}" aria-label="Delete">✕</button>` : ""}
+    </div>${grid}</div>`;
+}
+
+$("#habit-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("#habit-name").value.trim();
+  if (!name) return;
+  data.habits.defs.push({ id: uid(), name, freq: +$("#habit-freq").value, ts: nowISO() });
+  $("#habit-name").value = "";
+  markDirty();
+});
+
+/* ---------- tasks ---------- */
+const activeTasks = () => data.tasks.filter(t => !t.deleted);
+
+function taskHTML(t) {
+  const today = todayStr();
+  let due = "";
+  if (t.due) {
+    const od = !t.done && t.due < today;
+    due = `<span class="due${od ? " overdue" : ""}">${od ? "overdue · " : ""}${fmtDate(t.due)}</span>`;
+  }
+  return `<div class="card task${t.done ? " done" : ""}">
+    <div class="row">
+      <button class="chk${t.done ? " on" : ""}" data-act="task-toggle" data-id="${t.id}">✓</button>
+      <div class="grow">${esc(t.title)}</div>
+      ${due}
+      <button class="xbtn" data-act="task-del" data-id="${t.id}" aria-label="Delete">✕</button>
+    </div></div>`;
+}
+
+$("#task-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const title = $("#task-title").value.trim();
+  if (!title) return;
+  data.tasks.push({ id: uid(), title, due: $("#task-due").value || null, done: false, ts: nowISO() });
+  $("#task-title").value = ""; $("#task-due").value = "";
+  markDirty();
+});
+
+/* ---------- money ---------- */
+$("#money-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const type = $("#money-type").value;
+  const amount = parseFloat($("#money-amount").value);
+  if (type !== "note" && !(amount >= 0)) { $("#money-amount").focus(); return; }
+  data.money.push({
+    id: uid(),
+    date: $("#money-date").value || todayStr(),
+    type,
+    amount: isNaN(amount) ? 0 : amount,
+    label: $("#money-label").value.trim(),
+    ts: nowISO()
+  });
+  $("#money-amount").value = ""; $("#money-label").value = "";
+  markDirty();
+});
+
+/* ---------- sleep ---------- */
+function sleepDuration(e) {
+  const [bh, bm] = e.bed.split(":").map(Number);
+  const [wh, wm] = e.wake.split(":").map(Number);
+  let mins = (wh * 60 + wm) - (bh * 60 + bm);
+  if (mins <= 0) mins += 24 * 60; // crossed midnight
+  return mins;
+}
+let starVal = 0;
+function drawStars() {
+  $("#sleep-stars").innerHTML = [1, 2, 3, 4, 5].map(n =>
+    `<button type="button" data-star="${n}" class="${n <= starVal ? "on" : ""}">★</button>`).join("");
+}
+$("#sleep-stars").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const n = +b.dataset.star;
+  starVal = (n === starVal) ? 0 : n; // tap same star to clear
+  drawStars();
+});
+$("#sleep-form").addEventListener("submit", e => {
+  e.preventDefault();
+  addSleep($("#sleep-date").value, $("#sleep-bed").value, $("#sleep-wake").value, starVal || null);
+  starVal = 0; drawStars();
+});
+function addSleep(date, bed, wake, quality) {
+  if (!date || !bed || !wake) return;
+  data.sleep.push({ id: uid(), date, bed, wake, quality, ts: nowISO() });
+  markDirty();
+}
+function sleepRowHTML(e, del) {
+  const q = e.quality ? " · " + "★".repeat(e.quality) : "";
+  return `<div class="card"><div class="row">
+    <div class="grow">
+      <div>${fmtDate(e.date)} <span class="dim">${esc(e.bed)} → ${esc(e.wake)}${q}</span></div>
+    </div>
+    <span class="amt">${fmtDur(sleepDuration(e))}</span>
+    ${del ? `<button class="xbtn" data-act="sleep-del" data-id="${e.id}" aria-label="Delete">✕</button>` : ""}
+  </div></div>`;
+}
+
+/* ---------- shared action clicks (event delegation) ---------- */
+document.querySelector("main").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const id = b.dataset.id;
+  switch (b.dataset.act) {
+    case "habit-toggle": toggleCheck(id, todayStr()); break;
+    case "habit-del": {
+      const h = data.habits.defs.find(x => x.id === id);
+      if (h && confirm(`Delete habit "${h.name}"?`)) { h.deleted = true; h.ts = nowISO(); markDirty(); }
+      break;
+    }
+    case "task-toggle": {
+      const t = data.tasks.find(x => x.id === id);
+      if (t) { t.done = !t.done; t.ts = nowISO(); markDirty(); }
+      break;
+    }
+    case "task-del": {
+      const t = data.tasks.find(x => x.id === id);
+      if (t) { t.deleted = true; t.ts = nowISO(); markDirty(); }
+      break;
+    }
+    case "money-del": {
+      const m = data.money.find(x => x.id === id);
+      if (m) { m.deleted = true; m.ts = nowISO(); markDirty(); }
+      break;
+    }
+    case "sleep-del": {
+      const s = data.sleep.find(x => x.id === id);
+      if (s) { s.deleted = true; s.ts = nowISO(); markDirty(); }
+      break;
+    }
+  }
+});
+
+/* ---------- render ---------- */
+function render() {
+  const t = todayStr();
+
+  // Today view
+  const habs = activeHabits();
+  $("#today-habits").innerHTML = habs.length
+    ? habs.map(h => habitCardHTML(h, false)).join("")
+    : '<div class="empty">No habits yet — add some in the Habits tab.</div>';
+
+  const dueTasks = activeTasks().filter(x => !x.done && x.due && x.due <= t);
+  $("#today-tasks").innerHTML = dueTasks.length
+    ? dueTasks.sort((a, b) => a.due.localeCompare(b.due)).map(taskHTML).join("")
+    : '<div class="empty">Nothing due today.</div>';
+
+  const lastNight = addDays(t, -1);
+  const ln = data.sleep.filter(s => !s.deleted && (s.date === lastNight || s.date === t))
+                       .sort((a, b) => b.date.localeCompare(a.date))[0];
+  $("#today-sleep").innerHTML = ln
+    ? sleepRowHTML(ln, false)
+    : `<div class="card"><div class="row">
+         <div class="grow dim">Not logged yet</div>
+         <button data-act-quick="sleep" id="quick-sleep">Log last night</button>
+       </div></div>`;
+  const qs = $("#quick-sleep");
+  if (qs) qs.addEventListener("click", () => {
+    $("#sleep-date").value = lastNight;
+    showView("sleep");
+    $("#sleep-bed").focus();
+  });
+
+  // Habits view
+  $("#habit-list").innerHTML = habs.length
+    ? habs.map(h => habitCardHTML(h, true)).join("")
+    : '<div class="empty">No habits yet.</div>';
+
+  // Tasks view: incomplete first, then by due date (no due last), then newest
+  const tasks = activeTasks().slice().sort((a, b) =>
+    (a.done - b.done) ||
+    ((a.due || "9999").localeCompare(b.due || "9999")) ||
+    String(b.ts).localeCompare(String(a.ts)));
+  $("#task-list").innerHTML = tasks.length ? tasks.map(taskHTML).join("") : '<div class="empty">No tasks.</div>';
+
+  // Money view
+  const month = t.slice(0, 7);
+  const entries = data.money.filter(m => !m.deleted).sort((a, b) => b.date.localeCompare(a.date) || String(b.ts).localeCompare(String(a.ts)));
+  const monthTotal = entries.filter(m => m.date.slice(0, 7) === month)
+    .reduce((s, m) => s + (m.type === "contribution" ? +m.amount : m.type === "expense" ? -m.amount : 0), 0);
+  $("#money-month").textContent = new Date(t + "T12:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" }) + " net";
+  $("#money-total").textContent = fmtMoney(monthTotal);
+  $("#money-total").style.color = monthTotal < 0 ? "var(--red)" : "var(--green)";
+  $("#money-list").innerHTML = entries.length ? entries.map(m => `
+    <div class="card"><div class="row">
+      <div class="grow">
+        <div>${esc(m.label) || '<span class="dim">(no label)</span>'}</div>
+        <div class="dim">${fmtDate(m.date)} · ${m.type}</div>
+      </div>
+      <span class="amt ${m.type}">${m.type === "note" ? "" : (m.type === "expense" ? "−" : "+") + fmtMoney(+m.amount)}</span>
+      <button class="xbtn" data-act="money-del" data-id="${m.id}" aria-label="Delete">✕</button>
+    </div></div>`).join("") : '<div class="empty">No entries.</div>';
+
+  // Sleep view
+  const sleeps = data.sleep.filter(s => !s.deleted).sort((a, b) => b.date.localeCompare(a.date));
+  const week = sleeps.filter(s => s.date >= addDays(t, -7));
+  $("#sleep-avg").textContent = week.length
+    ? fmtDur(week.reduce((s, e) => s + sleepDuration(e), 0) / week.length)
+    : "—";
+  $("#sleep-list").innerHTML = week.length ? week.map(e => sleepRowHTML(e, true)).join("") : '<div class="empty">No sleep logged in the last 7 days.</div>';
+
+  // Settings view
+  if (cfg) {
+    $("#set-user").value = cfg.user;
+    $("#set-repo").value = cfg.repo;
+    $("#set-pat").value = cfg.pat;
+  }
+}
+
+/* ---------- boot ---------- */
+function initForms() {
+  $("#money-date").value = todayStr();
+  $("#sleep-date").value = addDays(todayStr(), -1);
+  drawStars();
+}
+
+async function boot() {
+  loadLocal();
+  initForms();
+  render();
+  if (!cfg) { setSync("offline", "not set up"); showSetup(); return; }
+  await syncNow(); // pulls remote (and pushes any queued offline writes from last session)
+}
+window.addEventListener("online", () => { if (dirty) syncNow(); });
+boot();
+</script>
+</body>
+</html>
